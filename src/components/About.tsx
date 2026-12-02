@@ -14,8 +14,8 @@ export default function About() {
         </div>
 
         <aside data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties} aria-labelledby="focus-title" className="lg:col-span-5">
-          <div className="hud relative rounded-2xl border border-border bg-surface shadow-sm">
-            <h3 id="focus-title" className="border-b border-border px-5 py-3.5 font-mono text-micro font-medium uppercase text-fg-subtle">
+          <div className="panel relative rounded-3xl">
+            <h3 id="focus-title" className="border-b border-border px-5 py-3.5 label text-fg-subtle">
               Focus areas
             </h3>
             <ol className="divide-y divide-border">

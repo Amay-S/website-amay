@@ -43,13 +43,13 @@ export default function Credentials() {
                     {/* eslint-disable-next-line @next/next/no-img-element -- static export; pre-sized WebP */}
                     <img src={c.logo} alt="" width={48} height={48} loading="lazy" className="h-12 w-12 object-contain" />
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[rgb(var(--success-rgb)/0.35)] bg-[rgb(var(--success-rgb)/0.08)] px-2 py-0.5 font-mono text-[0.6rem] font-medium uppercase tracking-[0.14em] text-success">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[rgb(var(--success-rgb)/0.35)] bg-[rgb(var(--success-rgb)/0.08)] px-2 py-0.5 label text-success">
                     <ShieldCheck className="h-3 w-3" aria-hidden />
                     Verified
                   </span>
                 </div>
 
-                <p className="mt-4 flex items-center gap-1.5 font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">
+                <p className="mt-4 flex items-center gap-1.5 label text-fg-subtle">
                   <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: issuerTone(c.issuer) }} />
                   {c.issuer}
                 </p>
@@ -59,7 +59,7 @@ export default function Credentials() {
                   <ExternalLink
                     href={c.credentialUrl}
                     aria-label={`View credential: ${c.name}`}
-                    className="mt-auto inline-flex items-center gap-1 pt-4 font-mono text-[0.68rem] font-medium uppercase tracking-[0.12em] text-accent hover:underline"
+                    className="mt-auto inline-flex items-center gap-1 pt-4 label text-accent hover:underline"
                   >
                     View credential
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
@@ -86,13 +86,13 @@ export default function Credentials() {
                   <img src={c.logo} alt="" width={36} height={36} loading="lazy" className="h-9 w-9 object-contain" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">
+                  <p className="flex items-center gap-1.5 label text-fg-subtle">
                     <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: issuerTone(c.issuer) }} />
                     {c.issuer.replace(" (PMI)", "")}
                   </p>
                   <p className="mt-1 text-sm font-semibold leading-snug text-fg">{c.name}</p>
                 </div>
-                <span className="hidden shrink-0 rounded-full border border-[rgb(var(--warning-rgb)/0.35)] bg-[rgb(var(--warning-rgb)/0.08)] px-2 py-0.5 font-mono text-[0.6rem] font-medium uppercase tracking-[0.14em] text-warning sm:inline">
+                <span className="hidden shrink-0 rounded-full border border-[rgb(var(--warning-rgb)/0.35)] bg-[rgb(var(--warning-rgb)/0.08)] px-2 py-0.5 label text-warning sm:inline">
                   In progress
                 </span>
               </li>
@@ -103,7 +103,7 @@ export default function Credentials() {
         {/* ── Education ── */}
         <Console title="Education" meta={<span>{edu.years}</span>} className="lg:col-span-7">
           <div className="p-5 sm:p-6">
-            <p className="flex items-center gap-1.5 font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">
+            <p className="flex items-center gap-1.5 label text-fg-subtle">
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent-3" />
               {edu.location}
             </p>
@@ -111,16 +111,16 @@ export default function Credentials() {
 
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="kpi-pop rounded-xl border border-border bg-surface px-4 py-3">
-                <dt className="font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">Degree</dt>
+                <dt className="label text-fg-subtle">Degree</dt>
                 <dd className="mt-1 text-sm font-medium text-fg">{edu.degree}</dd>
               </div>
               <div className="kpi-pop rounded-xl border border-border bg-surface px-4 py-3">
-                <dt className="font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">Minor</dt>
+                <dt className="label text-fg-subtle">Minor</dt>
                 <dd className="mt-1 text-sm font-medium text-fg">{edu.minor}</dd>
               </div>
             </dl>
 
-            <p className="mt-5 font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">Relevant coursework</p>
+            <p className="mt-5 label text-fg-subtle">Relevant coursework</p>
             <ul className="mt-2.5 flex flex-wrap gap-1.5">
               {edu.coursework.map((c) => (
                 <li key={c} className={cx("rounded-md border border-border bg-surface-2 px-2 py-1 font-mono text-[0.7rem] text-fg-muted")}>
