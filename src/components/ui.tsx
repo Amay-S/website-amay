@@ -14,7 +14,7 @@ export function Container({ className, children }: { className?: string; childre
   );
 }
 
-/** Section marker: "02 — Experience" in sentence case with a gradient rule. */
+/** Section marker: "02" + rule + "Experience", in sentence case with a gradient rule. */
 export function Eyebrow({ children, index, className }: { children: ReactNode; index?: string; className?: string }) {
   return (
     <p className={cx("flex items-center gap-3 text-sm font-medium text-fg-muted", className)}>

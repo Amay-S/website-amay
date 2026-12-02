@@ -4,7 +4,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ─────────────────────────────────────────────────────────────
-   Design tokens — "Glacier"
+   Design tokens
    Light is the base; dark overrides below. Every color also has
    an -rgb channel variant for rgb(var(--x-rgb) / alpha) blending.
    ───────────────────────────────────────────────────────────── */
