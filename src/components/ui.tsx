@@ -51,11 +51,6 @@ export function Section({
     <section id={id} aria-labelledby={`${id}-title`} className={cx("relative py-16 sm:py-20 lg:py-24", className)}>
       <Container>
         <header className="relative mb-12 sm:mb-16" data-reveal>
-          {index && (
-            <span aria-hidden className="numeral pointer-events-none absolute -top-6 right-0 hidden select-none text-[clamp(6rem,4rem+8vw,11rem)] md:block">
-              {index}
-            </span>
-          )}
           <div className="relative max-w-2xl">
             <Eyebrow index={index}>{eyebrow}</Eyebrow>
             <h2 id={`${id}-title`} className="mt-4 font-display text-h2 font-semibold text-fg">
