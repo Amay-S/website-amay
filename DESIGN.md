@@ -45,7 +45,6 @@ Keep reading width at 65 to 75 characters (`max-w-[65ch]`).
 - `Container`: max 76rem (84rem from `2xl`), with fluid gutters. Wide screens get more air, not longer lines.
 - `Section`: eyebrow, then `h2`, then an optional intro, then content. There is exactly one `h1` per page.
 - Data panels use the `Console` component: a gradient-edged glass panel (`.panel`) with a sentence-case heading row and an optional status pill (`Signal`). There are no window dots and no uppercase mono labels; small labels use `.label`.
-- Section headers show their position ("02 — Experience") with a large outlined numeral (`.numeral`).
 - KPI cards use `.kpi-pop`: on hover they lift 4px, scale slightly and glow blue. There's no transform under reduced motion.
 - Cards (`cardClass`): `rounded-2xl`, a hairline border, `shadow-sm`. On hover only the border and shadow brighten evenly. No lifting, glare, or spinning borders.
 

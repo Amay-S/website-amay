@@ -60,7 +60,7 @@ export default function Experience() {
                 <span className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <span className={cx("truncate font-display text-sm font-semibold sm:text-base", on ? "text-fg" : "text-fg-muted")}>
                     {/* Short name on phones ("IRCC"), full name from sm up */}
-                    <span className="sm:hidden">{role.company.split(" — ")[0]}</span>
+                    <span className="sm:hidden">{role.company.split(", ")[0]}</span>
                     <span className="hidden sm:inline">{role.company}</span>
                   </span>
                   <span className="shrink-0 font-mono text-[0.68rem] text-fg-subtle">

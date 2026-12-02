@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Amay Shah | Technical Program Manager",
-    "description": "Portfolio of Amay Shah — Technical Program Manager delivering AI/ML-powered FinOps products, cloud programs, and Agile delivery across AWS and Azure."
+    "description": "Portfolio of Amay Shah, Technical Program Manager delivering AI/ML-powered FinOps products, cloud programs, and Agile delivery across AWS and Azure."
   },
   "hero": {
     "name": "Amay Shah",
@@ -68,7 +68,7 @@
       "endDate": "Present",
       "current": true,
       "bullets": [
-        "Own and drive the technical product roadmap for AI/ML-powered FinOps solutions—including cost recommendation engines, anomaly detection, predictive forecasting models, and an AI chatbot—translating business requirements and PRDs into technical specifications, architectural milestones, and production releases from inception to deployment.",
+        "Own and drive the technical product roadmap for AI/ML-powered FinOps solutions, including cost recommendation engines, anomaly detection, predictive forecasting models, and an AI chatbot. Translate business requirements and PRDs into technical specifications, architectural milestones, and production releases from inception to deployment.",
         "Lead Agile/Scrum delivery across 4 concurrent workstreams for 40+ distributed engineers and QA across multiple time zones; run 1-week sprint cadences, facilitate technical whiteboard sessions to troubleshoot complex implementation issues, and actively remove blockers to accelerate delivery cycles.",
         "Champion metric development and operational reporting by building Power BI tracking dashboards to monitor project health, delivery milestones, and complex feature requirements, directly aligning technical deliverables with broader platform value and customer onboarding goals.",
         "Direct release management, CI/CD pipeline coordination, and third-party systems integrations, shipping 4+ zero-downtime production releases monthly with seamless progression across UAT, staging, and multi-region production environments.",
@@ -107,8 +107,8 @@
     },
     {
       "id": "ircc",
-      "role": "Technical Project Manager — Enterprise Data Warehouse",
-      "company": "IRCC — Government of Canada",
+      "role": "Technical Project Manager, Enterprise Data Warehouse",
+      "company": "IRCC, Government of Canada",
       "type": "Remote",
       "location": "Ottawa, CA",
       "startDate": "May 2024",
@@ -227,7 +227,7 @@
   },
   "education": {
     "institution": "Toronto Metropolitan University",
-    "degree": "BSc (Hons) — Computer Science",
+    "degree": "BSc (Hons) in Computer Science",
     "minor": "Information Technology Management",
     "location": "Toronto, CA",
     "years": "2018 – 2025",
