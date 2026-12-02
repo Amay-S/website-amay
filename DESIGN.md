@@ -8,19 +8,20 @@ All tokens live in `src/app/globals.css` as CSS variables, each with an `-rgb` c
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg` | `#F7F7FB` | `#07070D` (violet-black) | Page |
-| `bg-subtle` | `#EFEEF6` | `#0B0B14` | Side panels |
-| `surface` | `#FFFFFF` | `#0F0F1A` | Panels, cards |
-| `surface-2` | `#F2F1F8` | `#151524` | Chips, hover |
-| `border` / `border-strong` | `#E3E1EE` / `#C9C5DC` | `#212136` / `#33334F` | Hairlines |
-| `fg` / `fg-muted` / `fg-subtle` | `#0D0B1A` / `#4A475E` / `#625F77` | `#EDEDF5` / `#A9A9C2` / `#8686A3` | Text |
-| `accent` | `#6D28D9` | `#B4A1FF` (violet) | Links, labels, active text |
-| `accent-solid` | `#7C3AED` (with white text) | `#7C3AED` (with white text) | Primary buttons (violet → indigo gradient) |
-| `accent-2` / `accent-3` | `#0E7490` / `#4F46E5` | `#5EE3F5` (cyan) / `#818CF8` (indigo) | Second light source, data colors |
-| `accent-soft` | `#EFE9FF` | `#1A1533` | Active tabs and pills |
+| `bg` | `#F8F8F9` | `#09090B` (neutral graphite) | Page |
+| `bg-subtle` | `#F1F1F3` | `#0C0C0F` | Side panels |
+| `surface` | `#FFFFFF` | `#111114` | Panels, cards |
+| `surface-2` | `#F3F3F5` | `#18181C` | Chips, hover |
+| `border` / `border-strong` | `#E4E4E7` / `#CACAD1` | `#232329` / `#34343C` | Hairlines |
+| `fg` / `fg-muted` / `fg-subtle` | `#09090B` / `#52525B` / `#63636E` | `#F4F4F5` / `#A1A1AA` / `#8B8B95` | Text |
+| `accent` | `#1D4ED8` | `#60A5FA` (electric blue) | Links, numbers, active text |
+| `accent-solid` | `#2563EB` | `#2563EB` | Active stage dots and filter pills (with white text) |
+| `accent-2` / `accent-3` | `#0E7490` / `#BE123C` | `#22D3EE` (cyan) / `#FB7185` (rose) | Gradient partner / data dot only |
+| `accent-soft` | `#E8F0FE` | `#14203A` | Active tabs and pills |
 | `success` / `warning` | `#067647` / `#9A5B06` | `#4ADE80` / `#FBBF24` | Positive / in progress |
 
-- Gradients blend violet to cyan. They're used on KPI numbers, display text and panel edges.
+- Primary buttons and the logo mark are solid `fg` on `bg` (white on graphite in dark), with no gradient. Color is reserved for numbers, links and active states.
+- Gradients blend blue to cyan. They're used only on KPI numbers, display text and panel edges.
 - Every text pair above meets WCAG AA (4.5:1 or better) in both themes.
 - Tool and certification logos always sit on `bg-logo-plate` (a soft light plate) in full color, in both themes.
 - Theme: follows the OS by default. The toggle saves the choice to `localStorage.theme`. A boot script in `layout.tsx` sets `<html data-theme>` before first paint, so there's no flash.
@@ -45,7 +46,7 @@ Keep reading width at 65 to 75 characters (`max-w-[65ch]`).
 - `Section`: eyebrow, then `h2`, then an optional intro, then content. There is exactly one `h1` per page.
 - Data panels use the `Console` component: a gradient-edged glass panel (`.panel`) with a sentence-case heading row and an optional status pill (`Signal`). There are no window dots and no uppercase mono labels; small labels use `.label`.
 - Section headers show their position ("02 — Experience") with a large outlined numeral (`.numeral`).
-- KPI cards use `.kpi-pop`: on hover they lift 4px, scale slightly and glow violet. There's no transform under reduced motion.
+- KPI cards use `.kpi-pop`: on hover they lift 4px, scale slightly and glow blue. There's no transform under reduced motion.
 - Cards (`cardClass`): `rounded-2xl`, a hairline border, `shadow-sm`. On hover only the border and shadow brighten evenly. No lifting, glare, or spinning borders.
 
 ## Motion rules

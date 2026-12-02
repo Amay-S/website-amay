@@ -30,7 +30,7 @@ export default function Experience() {
     >
       <Console title={`Experience · ${roles.length} roles`} meta={<Signal tone="success">Current: {roles[0].company}</Signal>}>
         {/* Role tabs */}
-        <div role="tablist" aria-label="Roles" onKeyDown={onKeyDown} className="grid gap-px border-b border-border bg-border sm:grid-cols-2">
+        <div role="tablist" aria-label="Roles" onKeyDown={onKeyDown} className="grid grid-cols-2 gap-px border-b border-border bg-border">
           {roles.map((role, i) => {
             const on = i === index;
             return (
@@ -46,7 +46,7 @@ export default function Experience() {
                 tabIndex={on ? 0 : -1}
                 onClick={() => setIndex(i)}
                 className={cx(
-                  "relative min-w-0 px-5 py-4 text-left transition-colors sm:px-6",
+                  "relative min-w-0 px-4 py-3 text-left transition-colors sm:px-6 sm:py-4",
                   on ? "bg-accent-soft" : "bg-[rgb(var(--surface-rgb)/0.85)] hover:bg-surface-2",
                 )}
               >
@@ -57,13 +57,17 @@ export default function Experience() {
                     on ? "opacity-100" : "opacity-0",
                   )}
                 />
-                <span className="flex items-center justify-between gap-3">
-                  <span className={cx("font-display text-base font-semibold", on ? "text-fg" : "text-fg-muted")}>{role.company}</span>
-                  <span className="font-mono text-[0.7rem] text-fg-subtle">
+                <span className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <span className={cx("truncate font-display text-sm font-semibold sm:text-base", on ? "text-fg" : "text-fg-muted")}>
+                    {/* Short name on phones ("IRCC"), full name from sm up */}
+                    <span className="sm:hidden">{role.company.split(" — ")[0]}</span>
+                    <span className="hidden sm:inline">{role.company}</span>
+                  </span>
+                  <span className="shrink-0 font-mono text-[0.68rem] text-fg-subtle">
                     {role.startDate} – {role.endDate}
                   </span>
                 </span>
-                <span className="mt-0.5 block truncate text-sm text-fg-muted">{role.role}</span>
+                <span className="mt-0.5 hidden truncate text-sm text-fg-muted sm:block">{role.role}</span>
               </button>
             );
           })}
@@ -89,11 +93,11 @@ export default function Experience() {
             </p>
 
             <p className="mt-6 label text-fg-subtle">Impact</p>
-            <dl className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-1">
+            <dl className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
               {r.metrics.map((m) => (
                 <div key={m.label} className="kpi-pop flex items-baseline justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
                   <dt className="text-xs text-fg-muted">{m.label}</dt>
-                  <dd className="font-display text-xl font-semibold tracking-tight text-accent">{m.value}</dd>
+                  <dd className="shrink-0 whitespace-nowrap font-display text-xl font-semibold tracking-tight text-accent">{m.value}</dd>
                 </div>
               ))}
             </dl>

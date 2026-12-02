@@ -93,7 +93,7 @@ export default function Hero() {
               className="kpi-pop relative flex flex-col overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6"
             >
               <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-solid/60 to-transparent" />
-              <dt className="label text-fg-subtle">{h.label}</dt>
+              <dt className="label min-h-[2.4em] text-fg-subtle lg:min-h-0">{h.label}</dt>
               <dd className="mt-3 font-display text-[clamp(1.75rem,1.4rem+1.2vw,2.5rem)] font-semibold leading-none tracking-tight text-gradient">
                 {h.value}
               </dd>

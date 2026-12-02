@@ -8,84 +8,85 @@
    Light is the base; dark overrides below. Every color also has
    an -rgb channel variant for rgb(var(--x-rgb) / alpha) blending.
    ───────────────────────────────────────────────────────────── */
-/* Palette "Aurora": violet-black surfaces, electric violet signal, cyan as
-   the second light source. Dark is the primary theme. */
+/* Palette "Graphite": neutral, untinted dark surfaces with a single
+   electric-blue signal (cyan as its partner). Color is reserved for numbers,
+   links and active states; primary actions are solid white on dark. */
 :root {
   color-scheme: light;
 
-  --bg: #f7f7fb;              --bg-rgb: 247 247 251;
-  --bg-subtle: #efeef6;       --bg-subtle-rgb: 239 238 246;
+  --bg: #f8f8f9;              --bg-rgb: 248 248 249;
+  --bg-subtle: #f1f1f3;       --bg-subtle-rgb: 241 241 243;
   --surface: #ffffff;         --surface-rgb: 255 255 255;
-  --surface-2: #f2f1f8;       --surface-2-rgb: 242 241 248;
-  --border: #e3e1ee;          --border-rgb: 227 225 238;
-  --border-strong: #c9c5dc;   --border-strong-rgb: 201 197 220;
+  --surface-2: #f3f3f5;       --surface-2-rgb: 243 243 245;
+  --border: #e4e4e7;          --border-rgb: 228 228 231;
+  --border-strong: #cacad1;   --border-strong-rgb: 202 202 209;
 
-  --fg: #0d0b1a;              --fg-rgb: 13 11 26;
-  --fg-muted: #4a475e;        --fg-muted-rgb: 74 71 94;
-  --fg-subtle: #625f77;       --fg-subtle-rgb: 98 95 119;
+  --fg: #09090b;              --fg-rgb: 9 9 11;
+  --fg-muted: #52525b;        --fg-muted-rgb: 82 82 91;
+  --fg-subtle: #63636e;       --fg-subtle-rgb: 99 99 110;
 
-  --accent: #6d28d9;          --accent-rgb: 109 40 217;
-  --accent-solid: #7c3aed;    --accent-solid-rgb: 124 58 237;
+  --accent: #1d4ed8;          --accent-rgb: 29 78 216;
+  --accent-solid: #2563eb;    --accent-solid-rgb: 37 99 235;
   --on-accent: #ffffff;
   --accent-2: #0e7490;        --accent-2-rgb: 14 116 144;    /* cyan */
-  --accent-3: #4f46e5;        --accent-3-rgb: 79 70 229;     /* indigo */
-  --accent-soft: #efe9ff;     --accent-soft-rgb: 239 233 255;
+  --accent-3: #be123c;        --accent-3-rgb: 190 18 60;     /* rose (data only) */
+  --accent-soft: #e8f0fe;     --accent-soft-rgb: 232 240 254;
 
   --success: #067647;         --success-rgb: 6 118 71;
   --warning: #9a5b06;         --warning-rgb: 154 91 6;
 
   --logo-plate: #ffffff;
 
-  --shadow-sm: 0 1px 2px rgb(13 11 26 / 0.05);
-  --shadow-md: 0 1px 2px rgb(13 11 26 / 0.04), 0 8px 24px -8px rgb(13 11 26 / 0.10);
-  --shadow-lg: 0 2px 4px rgb(13 11 26 / 0.04), 0 24px 48px -16px rgb(13 11 26 / 0.18);
-  --glow: 0 0 0 1px rgb(var(--accent-solid-rgb) / 0.3), 0 18px 40px -14px rgb(var(--accent-solid-rgb) / 0.35);
+  --shadow-sm: 0 1px 2px rgb(9 9 11 / 0.05);
+  --shadow-md: 0 1px 2px rgb(9 9 11 / 0.04), 0 8px 24px -8px rgb(9 9 11 / 0.10);
+  --shadow-lg: 0 2px 4px rgb(9 9 11 / 0.04), 0 24px 48px -16px rgb(9 9 11 / 0.16);
+  --glow: 0 0 0 1px rgb(var(--accent-solid-rgb) / 0.3), 0 16px 36px -14px rgb(var(--accent-solid-rgb) / 0.3);
 
-  --edge-a: rgb(124 58 237 / 0.35);
-  --edge-b: rgb(14 116 144 / 0.25);
-  --glow-a: rgb(124 58 237 / 0.12);
-  --glow-b: rgb(14 165 233 / 0.10);
-  --dot: rgb(13 11 26 / 0.12);
-  --grain-opacity: 0.03;
+  --edge-a: rgb(37 99 235 / 0.28);
+  --edge-b: rgb(9 9 11 / 0.06);
+  --glow-a: rgb(37 99 235 / 0.08);
+  --glow-b: rgb(14 116 144 / 0.06);
+  --dot: rgb(9 9 11 / 0.10);
+  --grain-opacity: 0.025;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #07070d;              --bg-rgb: 7 7 13;
-  --bg-subtle: #0b0b14;       --bg-subtle-rgb: 11 11 20;
-  --surface: #0f0f1a;         --surface-rgb: 15 15 26;
-  --surface-2: #151524;       --surface-2-rgb: 21 21 36;
-  --border: #212136;          --border-rgb: 33 33 54;
-  --border-strong: #33334f;   --border-strong-rgb: 51 51 79;
+  --bg: #09090b;              --bg-rgb: 9 9 11;
+  --bg-subtle: #0c0c0f;       --bg-subtle-rgb: 12 12 15;
+  --surface: #111114;         --surface-rgb: 17 17 20;
+  --surface-2: #18181c;       --surface-2-rgb: 24 24 28;
+  --border: #232329;          --border-rgb: 35 35 41;
+  --border-strong: #34343c;   --border-strong-rgb: 52 52 60;
 
-  --fg: #ededf5;              --fg-rgb: 237 237 245;
-  --fg-muted: #a9a9c2;        --fg-muted-rgb: 169 169 194;
-  --fg-subtle: #8686a3;       --fg-subtle-rgb: 134 134 163;
+  --fg: #f4f4f5;              --fg-rgb: 244 244 245;
+  --fg-muted: #a1a1aa;        --fg-muted-rgb: 161 161 170;
+  --fg-subtle: #8b8b95;       --fg-subtle-rgb: 139 139 149;
 
-  --accent: #b4a1ff;          --accent-rgb: 180 161 255;     /* violet text */
-  --accent-solid: #7c3aed;    --accent-solid-rgb: 124 58 237;
+  --accent: #60a5fa;          --accent-rgb: 96 165 250;      /* electric blue */
+  --accent-solid: #2563eb;    --accent-solid-rgb: 37 99 235;
   --on-accent: #ffffff;
-  --accent-2: #5ee3f5;        --accent-2-rgb: 94 227 245;    /* cyan */
-  --accent-3: #818cf8;        --accent-3-rgb: 129 140 248;   /* indigo */
-  --accent-soft: #1a1533;     --accent-soft-rgb: 26 21 51;
+  --accent-2: #22d3ee;        --accent-2-rgb: 34 211 238;    /* cyan */
+  --accent-3: #fb7185;        --accent-3-rgb: 251 113 133;   /* rose (data only) */
+  --accent-soft: #14203a;     --accent-soft-rgb: 20 32 58;
 
   --success: #4ade80;         --success-rgb: 74 222 128;
   --warning: #fbbf24;         --warning-rgb: 251 191 36;
 
-  --logo-plate: #f4f3fa;
+  --logo-plate: #f4f4f5;
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 30px -12px rgb(0 0 0 / 0.7);
   --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.35), 0 30px 60px -24px rgb(0 0 0 / 0.85);
-  --glow: 0 0 0 1px rgb(var(--accent-solid-rgb) / 0.55), 0 20px 50px -14px rgb(var(--accent-solid-rgb) / 0.45);
+  --glow: 0 0 0 1px rgb(var(--accent-rgb) / 0.45), 0 18px 44px -14px rgb(var(--accent-solid-rgb) / 0.4);
 
-  --edge-a: rgb(167 139 250 / 0.45);
-  --edge-b: rgb(94 227 245 / 0.30);
-  --glow-a: rgb(124 58 237 / 0.22);
-  --glow-b: rgb(34 211 238 / 0.12);
-  --dot: rgb(180 161 255 / 0.10);
-  --grain-opacity: 0.045;
+  --edge-a: rgb(96 165 250 / 0.30);
+  --edge-b: rgb(255 255 255 / 0.05);
+  --glow-a: rgb(37 99 235 / 0.13);
+  --glow-b: rgb(34 211 238 / 0.06);
+  --dot: rgb(255 255 255 / 0.06);
+  --grain-opacity: 0.04;
 }
 
 /* Map tokens into Tailwind utilities (bg-surface, text-fg-muted, border-border …) */
@@ -174,8 +175,7 @@ body {
 .bg-aurora {
   background:
     radial-gradient(45% 55% at 12% 8%, var(--glow-a), transparent 70%),
-    radial-gradient(35% 45% at 88% 14%, var(--glow-b), transparent 70%),
-    radial-gradient(30% 35% at 55% 0%, rgb(var(--accent-3-rgb) / 0.10), transparent 70%);
+    radial-gradient(35% 45% at 88% 14%, var(--glow-b), transparent 70%);
 }
 .bg-grain {
   opacity: var(--grain-opacity);
@@ -209,7 +209,7 @@ body {
   line-height: 0.8;
   letter-spacing: -0.06em;
   color: transparent;
-  -webkit-text-stroke: 1px rgb(var(--accent-rgb) / 0.22);
+  -webkit-text-stroke: 1px rgb(var(--fg-rgb) / 0.10);
 }
 
 /* ── Motion ──────────────────────────────────────────────── */

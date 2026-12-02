@@ -92,7 +92,7 @@ const btnBase =
   "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-[background-color,border-color,color,box-shadow] duration-200";
 export const btnPrimary = cx(
   btnBase,
-  "bg-gradient-to-r from-[#7c3aed] to-[#4f46e5] text-white shadow-[0_10px_30px_-10px_rgb(var(--accent-solid-rgb)/0.8)] hover:brightness-110",
+  "bg-fg text-bg shadow-[0_10px_30px_-12px_rgb(var(--fg-rgb)/0.35)] hover:opacity-90",
 );
 export const btnSecondary = cx(btnBase, "border border-border-strong bg-surface text-fg hover:border-fg-subtle hover:bg-surface-2");
 export const btnGhost = cx(btnBase, "px-3 text-fg-muted hover:bg-surface-2 hover:text-fg");
@@ -130,7 +130,7 @@ export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
     <span
       aria-hidden
       className={cx(
-        "grid place-items-center rounded-xl bg-gradient-to-br from-[#7c3aed] via-[#4f46e5] to-[#0891b2] font-display text-[0.8rem] font-bold tracking-tight text-white shadow-[0_6px_18px_-6px_rgb(var(--accent-solid-rgb)/0.8)]",
+        "grid place-items-center rounded-xl bg-fg font-display text-[0.8rem] font-bold tracking-tight text-bg shadow-sm",
         className,
       )}
     >
