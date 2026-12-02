@@ -8,89 +8,89 @@
    Light is the base; dark overrides below. Every color also has
    an -rgb channel variant for rgb(var(--x-rgb) / alpha) blending.
    ───────────────────────────────────────────────────────────── */
-/* Palette: ink-navy surfaces with a mint-teal signal color, periwinkle and
-   violet as secondary data colors. */
+/* Palette "Aurora": violet-black surfaces, electric violet signal, cyan as
+   the second light source. Dark is the primary theme. */
 :root {
   color-scheme: light;
 
-  --bg: #f6f8f9;              --bg-rgb: 246 248 249;
-  --bg-subtle: #eef2f4;       --bg-subtle-rgb: 238 242 244;
+  --bg: #f7f7fb;              --bg-rgb: 247 247 251;
+  --bg-subtle: #efeef6;       --bg-subtle-rgb: 239 238 246;
   --surface: #ffffff;         --surface-rgb: 255 255 255;
-  --surface-2: #f1f4f6;       --surface-2-rgb: 241 244 246;
-  --border: #e1e6ea;          --border-rgb: 225 230 234;
-  --border-strong: #c7d0d7;   --border-strong-rgb: 199 208 215;
+  --surface-2: #f2f1f8;       --surface-2-rgb: 242 241 248;
+  --border: #e3e1ee;          --border-rgb: 227 225 238;
+  --border-strong: #c9c5dc;   --border-strong-rgb: 201 197 220;
 
-  --fg: #0a0f14;              --fg-rgb: 10 15 20;
-  --fg-muted: #45505c;        --fg-muted-rgb: 69 80 92;
-  --fg-subtle: #5d6875;       --fg-subtle-rgb: 93 104 117;
+  --fg: #0d0b1a;              --fg-rgb: 13 11 26;
+  --fg-muted: #4a475e;        --fg-muted-rgb: 74 71 94;
+  --fg-subtle: #625f77;       --fg-subtle-rgb: 98 95 119;
 
-  /* Teal signal. `accent-solid` carries `on-accent` text (AA). */
-  --accent: #0b7069;          --accent-rgb: 11 112 105;
-  --accent-solid: #0f766e;    --accent-solid-rgb: 15 118 110;
+  --accent: #6d28d9;          --accent-rgb: 109 40 217;
+  --accent-solid: #7c3aed;    --accent-solid-rgb: 124 58 237;
   --on-accent: #ffffff;
-  --accent-2: #2f55d4;        --accent-2-rgb: 47 85 212;     /* blue */
-  --accent-3: #6d4ad1;        --accent-3-rgb: 109 74 209;    /* violet */
-  --accent-soft: #e3f4f2;     --accent-soft-rgb: 227 244 242;
+  --accent-2: #0e7490;        --accent-2-rgb: 14 116 144;    /* cyan */
+  --accent-3: #4f46e5;        --accent-3-rgb: 79 70 229;     /* indigo */
+  --accent-soft: #efe9ff;     --accent-soft-rgb: 239 233 255;
 
   --success: #067647;         --success-rgb: 6 118 71;
   --warning: #9a5b06;         --warning-rgb: 154 91 6;
 
   --logo-plate: #ffffff;
 
-  --shadow-sm: 0 1px 2px rgb(10 15 20 / 0.05);
-  --shadow-md: 0 1px 2px rgb(10 15 20 / 0.04), 0 8px 24px -8px rgb(10 15 20 / 0.10);
-  --shadow-lg: 0 2px 4px rgb(10 15 20 / 0.04), 0 24px 48px -16px rgb(10 15 20 / 0.18);
-  --glow: 0 0 0 1px rgb(var(--accent-solid-rgb) / 0.35), 0 18px 40px -14px rgb(var(--accent-solid-rgb) / 0.35);
+  --shadow-sm: 0 1px 2px rgb(13 11 26 / 0.05);
+  --shadow-md: 0 1px 2px rgb(13 11 26 / 0.04), 0 8px 24px -8px rgb(13 11 26 / 0.10);
+  --shadow-lg: 0 2px 4px rgb(13 11 26 / 0.04), 0 24px 48px -16px rgb(13 11 26 / 0.18);
+  --glow: 0 0 0 1px rgb(var(--accent-solid-rgb) / 0.3), 0 18px 40px -14px rgb(var(--accent-solid-rgb) / 0.35);
 
-  --glow-a: rgb(15 118 110 / 0.14);
-  --glow-b: rgb(47 85 212 / 0.10);
-  --grid-line: rgb(10 15 20 / 0.055);
+  --edge-a: rgb(124 58 237 / 0.35);
+  --edge-b: rgb(14 116 144 / 0.25);
+  --glow-a: rgb(124 58 237 / 0.12);
+  --glow-b: rgb(14 165 233 / 0.10);
+  --dot: rgb(13 11 26 / 0.12);
   --grain-opacity: 0.03;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Ink-navy base (blue-tinted, not neutral black) */
-  --bg: #060a13;              --bg-rgb: 6 10 19;
-  --bg-subtle: #0a101c;       --bg-subtle-rgb: 10 16 28;
-  --surface: #0e1524;         --surface-rgb: 14 21 36;
-  --surface-2: #131c2e;       --surface-2-rgb: 19 28 46;
-  --border: #1c2840;          --border-rgb: 28 40 64;
-  --border-strong: #2a3a57;   --border-strong-rgb: 42 58 87;
+  --bg: #07070d;              --bg-rgb: 7 7 13;
+  --bg-subtle: #0b0b14;       --bg-subtle-rgb: 11 11 20;
+  --surface: #0f0f1a;         --surface-rgb: 15 15 26;
+  --surface-2: #151524;       --surface-2-rgb: 21 21 36;
+  --border: #212136;          --border-rgb: 33 33 54;
+  --border-strong: #33334f;   --border-strong-rgb: 51 51 79;
 
-  --fg: #e6ecf5;              --fg-rgb: 230 236 245;
-  --fg-muted: #9fabbf;        --fg-muted-rgb: 159 171 191;
-  --fg-subtle: #7f8ca3;       --fg-subtle-rgb: 127 140 163;
+  --fg: #ededf5;              --fg-rgb: 237 237 245;
+  --fg-muted: #a9a9c2;        --fg-muted-rgb: 169 169 194;
+  --fg-subtle: #8686a3;       --fg-subtle-rgb: 134 134 163;
 
-  /* Mint-teal signal, periwinkle and violet as data colors */
-  --accent: #5eead4;          --accent-rgb: 94 234 212;
-  --accent-solid: #2dd4bf;    --accent-solid-rgb: 45 212 191;
-  --on-accent: #042f2a;
-  --accent-2: #8aa4ff;        --accent-2-rgb: 138 164 255;
-  --accent-3: #b69cff;        --accent-3-rgb: 182 156 255;
-  --accent-soft: #0c2a31;     --accent-soft-rgb: 12 42 49;
+  --accent: #b4a1ff;          --accent-rgb: 180 161 255;     /* violet text */
+  --accent-solid: #7c3aed;    --accent-solid-rgb: 124 58 237;
+  --on-accent: #ffffff;
+  --accent-2: #5ee3f5;        --accent-2-rgb: 94 227 245;    /* cyan */
+  --accent-3: #818cf8;        --accent-3-rgb: 129 140 248;   /* indigo */
+  --accent-soft: #1a1533;     --accent-soft-rgb: 26 21 51;
 
   --success: #4ade80;         --success-rgb: 74 222 128;
-  --warning: #f5bd52;         --warning-rgb: 245 189 82;
+  --warning: #fbbf24;         --warning-rgb: 251 191 36;
 
-  --logo-plate: #f4f6fb;
+  --logo-plate: #f4f3fa;
 
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
-  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -10px rgb(2 6 20 / 0.7);
-  --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.3), 0 28px 56px -20px rgb(2 6 20 / 0.8);
-  --glow: 0 0 0 1px rgb(var(--accent-solid-rgb) / 0.45), 0 18px 44px -12px rgb(var(--accent-solid-rgb) / 0.3);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 30px -12px rgb(0 0 0 / 0.7);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.35), 0 30px 60px -24px rgb(0 0 0 / 0.85);
+  --glow: 0 0 0 1px rgb(var(--accent-solid-rgb) / 0.55), 0 20px 50px -14px rgb(var(--accent-solid-rgb) / 0.45);
 
-  /* Background glow: mint top-left, violet top-right */
-  --glow-a: rgb(45 212 191 / 0.12);
-  --glow-b: rgb(139 92 246 / 0.16);
-  --grid-line: rgb(138 164 255 / 0.06);
-  --grain-opacity: 0.04;
+  --edge-a: rgb(167 139 250 / 0.45);
+  --edge-b: rgb(94 227 245 / 0.30);
+  --glow-a: rgb(124 58 237 / 0.22);
+  --glow-b: rgb(34 211 238 / 0.12);
+  --dot: rgb(180 161 255 / 0.10);
+  --grain-opacity: 0.045;
 }
 
 /* Map tokens into Tailwind utilities (bg-surface, text-fg-muted, border-border …) */
 @theme inline {
-  --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 
@@ -167,16 +167,15 @@ body {
 
 /* ── Texture: fading grid, aurora glows, grain ───────────── */
 .bg-grid {
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 75%);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 25%, transparent 75%);
 }
 .bg-aurora {
   background:
-    radial-gradient(40% 50% at 18% 12%, var(--glow-a), transparent 70%),
-    radial-gradient(35% 45% at 82% 18%, var(--glow-b), transparent 70%);
+    radial-gradient(45% 55% at 12% 8%, var(--glow-a), transparent 70%),
+    radial-gradient(35% 45% at 88% 14%, var(--glow-b), transparent 70%),
+    radial-gradient(30% 35% at 55% 0%, rgb(var(--accent-3-rgb) / 0.10), transparent 70%);
 }
 .bg-grain {
   opacity: var(--grain-opacity);
@@ -189,47 +188,28 @@ body {
   background-clip: text;
   color: transparent;
 }
-[data-theme="dark"] .text-gradient {
-  background-image: linear-gradient(100deg, #5eead4 0%, #8aa4ff 55%, #b69cff 100%);
+
+/* Gradient-edged glass panel (replaces bordered cards on data blocks) */
+.panel {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(rgb(var(--surface-rgb) / 0.88), rgb(var(--surface-rgb) / 0.88)) padding-box,
+    linear-gradient(140deg, var(--edge-a), rgb(var(--border-rgb)) 38%, rgb(var(--border-rgb)) 62%, var(--edge-b)) border-box;
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  backdrop-filter: blur(18px);
 }
 
-/* HUD corner brackets: a precise, instrument-like frame for data panels */
-.hud::before,
-.hud::after {
-  content: "";
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border-color: var(--accent-solid);
-  pointer-events: none;
-  opacity: 0.9;
-}
-.hud::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 16px; }
-.hud::after { bottom: -1px; right: -1px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 16px; }
-[data-theme="dark"] .hud::before,
-[data-theme="dark"] .hud::after { border-color: var(--accent); }
+/* Small sentence-case label (replaces uppercase mono labels) */
+.label { font-size: 0.75rem; line-height: 1.2; font-weight: 500; letter-spacing: 0; }
 
-/* Console chrome: window dots used on data panels */
-.console-dots { display: inline-flex; gap: 6px; }
-.console-dots > i { width: 9px; height: 9px; border-radius: 999px; background: var(--border-strong); }
-
-/* KPI pop: lifts and glows on hover/focus (transform + shadow only) */
-.kpi-pop {
-  transition:
-    transform 220ms var(--ease-out-soft),
-    box-shadow 220ms var(--ease-out-soft),
-    border-color 220ms var(--ease-out-soft),
-    background-color 220ms var(--ease-out-soft);
-}
-.kpi-pop:hover,
-.kpi-pop:focus-within {
-  transform: translateY(-4px) scale(1.015);
-  border-color: rgb(var(--accent-solid-rgb) / 0.55);
-  box-shadow: var(--glow);
-  background-color: var(--surface-2);
-}
-@media (prefers-reduced-motion: reduce) {
-  .kpi-pop:hover, .kpi-pop:focus-within { transform: none; }
+/* Ghost section numerals */
+.numeral {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(var(--accent-rgb) / 0.22);
 }
 
 /* ── Motion ──────────────────────────────────────────────── */

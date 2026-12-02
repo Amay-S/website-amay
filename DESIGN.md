@@ -8,19 +8,19 @@ All tokens live in `src/app/globals.css` as CSS variables, each with an `-rgb` c
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg` | `#F6F8F9` | `#060A13` (ink navy) | Page |
-| `bg-subtle` | `#EEF2F4` | `#0A101C` | Side panels |
-| `surface` | `#FFFFFF` | `#0E1524` | Cards, consoles |
-| `surface-2` | `#F1F4F6` | `#131C2E` | Chips, hover |
-| `border` / `border-strong` | `#E1E6EA` / `#C7D0D7` | `#1C2840` / `#2A3A57` | Hairlines |
-| `fg` / `fg-muted` / `fg-subtle` | `#0A0F14` / `#45505C` / `#5D6875` | `#E6ECF5` / `#9FABBF` / `#7F8CA3` | Text |
-| `accent` | `#0B7069` | `#5EEAD4` (mint) | Links, labels, active text |
-| `accent-solid` + `on-accent` | `#0F766E` + white | `#2DD4BF` + `#042F2A` | Primary buttons |
-| `accent-2` / `accent-3` | `#2F55D4` / `#6D4AD1` | `#8AA4FF` / `#B69CFF` | Data colors (periwinkle, violet) |
-| `accent-soft` | `#E3F4F2` | `#0C2A31` | Active tab and pill backgrounds |
-| `success` / `warning` | `#067647` / `#9A5B06` | `#4ADE80` / `#F5BD52` | Positive / in progress |
+| `bg` | `#F7F7FB` | `#07070D` (violet-black) | Page |
+| `bg-subtle` | `#EFEEF6` | `#0B0B14` | Side panels |
+| `surface` | `#FFFFFF` | `#0F0F1A` | Panels, cards |
+| `surface-2` | `#F2F1F8` | `#151524` | Chips, hover |
+| `border` / `border-strong` | `#E3E1EE` / `#C9C5DC` | `#212136` / `#33334F` | Hairlines |
+| `fg` / `fg-muted` / `fg-subtle` | `#0D0B1A` / `#4A475E` / `#625F77` | `#EDEDF5` / `#A9A9C2` / `#8686A3` | Text |
+| `accent` | `#6D28D9` | `#B4A1FF` (violet) | Links, labels, active text |
+| `accent-solid` | `#7C3AED` (with white text) | `#7C3AED` (with white text) | Primary buttons (violet → indigo gradient) |
+| `accent-2` / `accent-3` | `#0E7490` / `#4F46E5` | `#5EE3F5` (cyan) / `#818CF8` (indigo) | Second light source, data colors |
+| `accent-soft` | `#EFE9FF` | `#1A1533` | Active tabs and pills |
+| `success` / `warning` | `#067647` / `#9A5B06` | `#4ADE80` / `#FBBF24` | Positive / in progress |
 
-- Gradients blend mint to periwinkle (to violet on display text). The dark background glow is mint at the top left and violet at the top right.
+- Gradients blend violet to cyan. They're used on KPI numbers, display text and panel edges.
 - Every text pair above meets WCAG AA (4.5:1 or better) in both themes.
 - Tool and certification logos always sit on `bg-logo-plate` (a soft light plate) in full color, in both themes.
 - Theme: follows the OS by default. The toggle saves the choice to `localStorage.theme`. A boot script in `layout.tsx` sets `<html data-theme>` before first paint, so there's no flash.
@@ -29,7 +29,7 @@ All tokens live in `src/app/globals.css` as CSS variables, each with an `-rgb` c
 
 | Role | Font | Notes |
 |---|---|---|
-| Display | Sora | Headings, numbers |
+| Display | Space Grotesk | Headings, numbers |
 | Text | Inter | Body |
 | Mono | JetBrains Mono | Eyebrows, dates, metadata |
 
@@ -43,8 +43,9 @@ Keep reading width at 65 to 75 characters (`max-w-[65ch]`).
 
 - `Container`: max 76rem (84rem from `2xl`), with fluid gutters. Wide screens get more air, not longer lines.
 - `Section`: eyebrow, then `h2`, then an optional intro, then content. There is exactly one `h1` per page.
-- Data panels use the `Console` component: window dots, an uppercase mono title bar, and an optional status `Signal`. Experience, Projects, PM metrics, Toolkit, Contact and the hero pipeline all use it.
-- KPI cards use `.kpi-pop`: on hover they lift 4px, scale slightly and glow mint. There's no transform under reduced motion.
+- Data panels use the `Console` component: a gradient-edged glass panel (`.panel`) with a sentence-case heading row and an optional status pill (`Signal`). There are no window dots and no uppercase mono labels; small labels use `.label`.
+- Section headers show their position ("02 — Experience") with a large outlined numeral (`.numeral`).
+- KPI cards use `.kpi-pop`: on hover they lift 4px, scale slightly and glow violet. There's no transform under reduced motion.
 - Cards (`cardClass`): `rounded-2xl`, a hairline border, `shadow-sm`. On hover only the border and shadow brighten evenly. No lifting, glare, or spinning borders.
 
 ## Motion rules

@@ -131,12 +131,12 @@ export default function Projects() {
                   key={p.id}
                   aria-hidden={!on}
                   className={cx(
-                    "grid content-start [grid-area:1/1] md:grid-cols-[1fr_16rem]",
+                    "grid content-start [grid-area:1/1] md:grid-cols-[1fr_16rem] md:grid-rows-[auto_1fr] md:content-stretch",
                     on ? "visible animate-[panel-in_260ms_var(--ease-out-soft)]" : "invisible",
                   )}
                 >
                   <header className="border-b border-border p-5 sm:p-7 md:col-span-2">
-                    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[0.68rem] uppercase tracking-[0.14em]">
+                    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                       <span className="font-medium text-accent">{p.subtitle}</span>
                       <span aria-hidden className="text-fg-subtle">/</span>
                       <span className="text-fg-subtle">{p.dates}</span>
@@ -172,7 +172,7 @@ export default function Projects() {
                           setExpanded((x) => ({ ...x, [p.id]: !open }));
                           pause();
                         }}
-                        className="mt-4 inline-flex items-center gap-1.5 rounded-lg font-mono text-xs font-medium uppercase tracking-[0.12em] text-accent"
+                        className="mt-4 inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-accent"
                       >
                         {open ? "Show less" : `Show all ${p.bullets.length}`}
                         <ChevronDown className={cx("h-3.5 w-3.5 transition-transform", open && "rotate-180")} aria-hidden />
@@ -183,12 +183,12 @@ export default function Projects() {
                   <aside className="flex flex-col gap-6 border-t border-border bg-bg-subtle/60 p-5 sm:p-6 md:border-t-0 md:border-l">
                     {p.result && (
                       <div>
-                        <p className="font-mono text-[0.66rem] font-medium uppercase tracking-[0.16em] text-success">Result</p>
+                        <p className="label text-success">Result</p>
                         <p className="mt-2 text-sm font-medium leading-relaxed text-fg">{p.result}</p>
                       </div>
                     )}
                     <div>
-                      <p className="font-mono text-[0.66rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">Stack</p>
+                      <p className="label text-fg-subtle">Stack</p>
                       <ul className="mt-2.5 flex flex-wrap gap-1.5">
                         {p.tags.map((t) => (
                           <li key={t} className="rounded-md border border-border bg-surface px-2 py-1 font-mono text-[0.7rem] text-fg-muted">

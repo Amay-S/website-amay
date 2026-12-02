@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { NAV_ITEMS } from "@/lib/site";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -13,13 +14,21 @@ export function Container({ className, children }: { className?: string; childre
   );
 }
 
-export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+/** Section marker: "02 — Experience" in sentence case with a gradient rule. */
+export function Eyebrow({ children, index, className }: { children: ReactNode; index?: string; className?: string }) {
   return (
-    <p className={cx("flex items-center gap-2 font-mono text-micro font-medium uppercase text-accent", className)}>
-      <span aria-hidden className="h-px w-6 bg-gradient-to-r from-accent-solid to-accent-2" />
+    <p className={cx("flex items-center gap-3 text-sm font-medium text-fg-muted", className)}>
+      {index && <span className="font-display font-semibold text-accent">{index}</span>}
+      <span aria-hidden className="h-px w-10 bg-gradient-to-r from-accent to-accent-2" />
       {children}
     </p>
   );
+}
+
+/** Two-digit position of a section in the page, from the nav order. */
+export function sectionIndex(id: string) {
+  const i = NAV_ITEMS.findIndex((n) => n.id === id);
+  return i < 0 ? undefined : String(i + 1).padStart(2, "0");
 }
 
 export function Section({
@@ -37,15 +46,23 @@ export function Section({
   children: ReactNode;
   className?: string;
 }) {
+  const index = sectionIndex(id);
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={cx("relative py-16 sm:py-20 lg:py-24", className)}>
       <Container>
-        <header className="mb-12 max-w-2xl sm:mb-16" data-reveal>
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <h2 id={`${id}-title`} className="mt-4 font-display text-h2 font-semibold text-fg">
-            {title}
-          </h2>
-          {intro && <p className="mt-4 text-lead text-fg-muted">{intro}</p>}
+        <header className="relative mb-12 sm:mb-16" data-reveal>
+          {index && (
+            <span aria-hidden className="numeral pointer-events-none absolute -top-6 right-0 hidden select-none text-[clamp(6rem,4rem+8vw,11rem)] md:block">
+              {index}
+            </span>
+          )}
+          <div className="relative max-w-2xl">
+            <Eyebrow index={index}>{eyebrow}</Eyebrow>
+            <h2 id={`${id}-title`} className="mt-4 font-display text-h2 font-semibold text-fg">
+              {title}
+            </h2>
+            {intro && <p className="mt-4 text-lead text-fg-muted">{intro}</p>}
+          </div>
         </header>
         {children}
       </Container>
@@ -75,7 +92,7 @@ const btnBase =
   "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-[background-color,border-color,color,box-shadow] duration-200";
 export const btnPrimary = cx(
   btnBase,
-  "bg-accent-solid text-on-accent shadow-[0_8px_24px_-10px_rgb(var(--accent-solid-rgb)/0.7)] hover:brightness-110",
+  "bg-gradient-to-r from-[#7c3aed] to-[#4f46e5] text-white shadow-[0_10px_30px_-10px_rgb(var(--accent-solid-rgb)/0.8)] hover:brightness-110",
 );
 export const btnSecondary = cx(btnBase, "border border-border-strong bg-surface text-fg hover:border-fg-subtle hover:bg-surface-2");
 export const btnGhost = cx(btnBase, "px-3 text-fg-muted hover:bg-surface-2 hover:text-fg");
@@ -113,7 +130,7 @@ export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
     <span
       aria-hidden
       className={cx(
-        "grid place-items-center rounded-lg border border-[rgb(var(--accent-solid-rgb)/0.45)] bg-accent-soft font-display text-[0.8rem] font-bold tracking-tight text-accent shadow-sm",
+        "grid place-items-center rounded-xl bg-gradient-to-br from-[#7c3aed] via-[#4f46e5] to-[#0891b2] font-display text-[0.8rem] font-bold tracking-tight text-white shadow-[0_6px_18px_-6px_rgb(var(--accent-solid-rgb)/0.8)]",
         className,
       )}
     >
@@ -123,8 +140,8 @@ export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
 }
 
 /**
- * Console panel: window dots + mono title bar, used for every data panel so
- * the site reads as one instrument.
+ * Panel: gradient-edged glass surface with a sentence-case heading row.
+ * Used for every data block so the site reads as one system.
  */
 export function Console({
   title,
@@ -140,34 +157,25 @@ export function Console({
   bodyClassName?: string;
 }) {
   return (
-    <div
-      className={cx(
-        "relative rounded-2xl border border-border bg-[rgb(var(--surface-rgb)/0.85)] shadow-lg backdrop-blur-xl",
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span aria-hidden className="console-dots shrink-0">
-            <i />
-            <i />
-            <i />
-          </span>
-          <p className="truncate font-mono text-[0.7rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">{title}</p>
-        </div>
-        {meta && <div className="shrink-0 font-mono text-[0.7rem] uppercase tracking-[0.14em] text-fg-subtle">{meta}</div>}
+    <div className={cx("panel relative rounded-3xl", className)}>
+      <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3.5 sm:px-6">
+        <p className="flex min-w-0 items-center gap-2.5 truncate text-sm font-semibold text-fg">
+          <span aria-hidden className="h-4 w-1 shrink-0 rounded-full bg-gradient-to-b from-accent to-accent-2" />
+          {title}
+        </p>
+        {meta && <div className="shrink-0 text-xs text-fg-muted">{meta}</div>}
       </div>
       <div className={bodyClassName}>{children}</div>
     </div>
   );
 }
 
-/** Small mono status label with a dot, e.g. "● 4 workstreams". */
+/** Small status pill with a dot, e.g. "● 8 indicators". */
 export function Signal({ children, tone = "accent" }: { children: ReactNode; tone?: "accent" | "success" | "warning" }) {
   const dot = tone === "success" ? "bg-success" : tone === "warning" ? "bg-warning" : "bg-accent";
   const text = tone === "success" ? "text-success" : tone === "warning" ? "text-warning" : "text-accent";
   return (
-    <span className={cx("inline-flex items-center gap-1.5", text)}>
+    <span className={cx("inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-xs font-medium", text)}>
       <span aria-hidden className={cx("h-1.5 w-1.5 rounded-full", dot)} />
       {children}
     </span>

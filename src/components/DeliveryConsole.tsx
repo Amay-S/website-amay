@@ -52,19 +52,14 @@ export default function DeliveryConsole() {
     <div
       {...containerProps}
       style={{ "--progress-ms": "4000ms" } as React.CSSProperties}
-      className="relative overflow-hidden rounded-2xl border border-border bg-[rgb(var(--surface-rgb)/0.82)] shadow-lg backdrop-blur-xl"
+      className="panel relative overflow-hidden rounded-3xl"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span aria-hidden className="console-dots shrink-0">
-            <i />
-            <i />
-            <i />
-          </span>
-          <p className="truncate font-mono text-[0.7rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">
-            How I ship · release pipeline
-          </p>
+          <span aria-hidden className="h-4 w-1 shrink-0 rounded-full bg-gradient-to-b from-accent to-accent-2" />
+          <p className="truncate text-sm font-semibold text-fg">How I ship</p>
+          <span className="hidden text-xs text-fg-subtle sm:inline">release pipeline</span>
         </div>
         {!reduced && (
           <button

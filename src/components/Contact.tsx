@@ -3,7 +3,7 @@
 import { ArrowUpRight, Check, Copy, FileText, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { hero } from "@/lib/site";
-import { Console, Container, Eyebrow, ExternalLink, GitHubIcon, LinkedInIcon, Signal, btnPrimary, cx } from "./ui";
+import { Console, Container, Eyebrow, ExternalLink, GitHubIcon, LinkedInIcon, Signal, btnPrimary, cx, sectionIndex } from "./ui";
 
 /** Live local time in Phoenix (MST, no daylight saving). Client-only to avoid hydration mismatch. */
 function useLocalTime() {
@@ -19,7 +19,7 @@ function useLocalTime() {
 }
 
 const rowAction =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 font-mono text-[0.7rem] font-medium uppercase tracking-[0.12em] text-fg-muted transition-colors hover:border-[rgb(var(--accent-solid-rgb)/0.5)] hover:text-fg";
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 label text-fg-muted transition-colors hover:border-[rgb(var(--accent-solid-rgb)/0.5)] hover:text-fg";
 
 export default function Contact() {
   const [copied, setCopied] = useState(false);
@@ -49,7 +49,7 @@ export default function Contact() {
       <Container>
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
           <div data-reveal className="lg:col-span-5">
-            <Eyebrow>Contact</Eyebrow>
+            <Eyebrow index={sectionIndex("contact")}>Contact</Eyebrow>
             <h2 id="contact-title" className="mt-4 font-display text-h1 font-semibold tracking-tight text-fg">
               Let&rsquo;s talk about your <span className="text-gradient">next program.</span>
             </h2>
@@ -70,11 +70,11 @@ export default function Contact() {
               {/* Primary channel: email */}
               <div className="border-b border-border p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="flex items-center gap-2 font-mono text-[0.68rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">
+                  <p className="flex items-center gap-2 label text-fg-subtle">
                     <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
                     Email
                   </p>
-                  <span className="rounded-full border border-[rgb(var(--accent-solid-rgb)/0.45)] bg-accent-soft px-2.5 py-0.5 font-mono text-[0.62rem] font-medium uppercase tracking-[0.14em] text-accent">
+                  <span className="rounded-full border border-[rgb(var(--accent-solid-rgb)/0.45)] bg-accent-soft px-2.5 py-0.5 label text-accent">
                     Preferred
                   </span>
                 </div>
@@ -106,10 +106,10 @@ export default function Contact() {
                         {c.icon}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block font-mono text-[0.66rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">{c.label}</span>
+                        <span className="block label text-fg-subtle">{c.label}</span>
                         <span className="mt-0.5 block truncate text-sm font-medium text-fg">{c.value}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 font-mono text-[0.68rem] uppercase tracking-[0.12em] text-fg-subtle transition-colors group-hover:text-accent">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-subtle transition-colors group-hover:text-accent">
                         {c.action}
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                       </span>

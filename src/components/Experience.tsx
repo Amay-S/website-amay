@@ -88,7 +88,7 @@ export default function Experience() {
               {r.startDate} – {r.endDate}
             </p>
 
-            <p className="mt-6 font-mono text-[0.66rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">Impact</p>
+            <p className="mt-6 label text-fg-subtle">Impact</p>
             <dl className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-1">
               {r.metrics.map((m) => (
                 <div key={m.label} className="kpi-pop flex items-baseline justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">

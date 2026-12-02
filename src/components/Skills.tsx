@@ -37,8 +37,8 @@ export default function Skills() {
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {pmMetrics.map((m) => (
             <div key={m.label} className="kpi-pop flex flex-col rounded-xl border border-border bg-surface p-4 sm:p-5">
-              <dt className="font-mono text-[0.66rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">{m.label}</dt>
-              <dd className="mt-3 font-display text-[clamp(1.75rem,1.4rem+1.2vw,2.4rem)] font-semibold leading-none tracking-tight text-fg">
+              <dt className="label text-fg-subtle">{m.label}</dt>
+              <dd className="mt-3 font-display text-[clamp(1.75rem,1.4rem+1.2vw,2.4rem)] font-semibold leading-none tracking-tight text-gradient">
                 {m.value}
               </dd>
               <dd className="mt-2.5 text-xs font-medium leading-relaxed text-accent">{m.detail}</dd>
@@ -92,7 +92,7 @@ export default function Skills() {
                   )}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <p className="flex items-center gap-2 font-mono text-[0.68rem] font-medium uppercase tracking-[0.16em] text-fg-muted">
+                    <p className="flex items-center gap-2 label text-fg-muted">
                       <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: TONES[i] }} />
                       {g.label}
                     </p>
@@ -114,7 +114,7 @@ export default function Skills() {
 
           {/* Coverage chart: real counts per domain */}
           <aside aria-label="Skills by domain" className="border-t border-border p-5 lg:border-t-0 lg:border-l">
-            <p className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.16em] text-fg-subtle">Coverage by domain</p>
+            <p className="label text-fg-subtle">Coverage by domain</p>
             <p className="mt-3 font-display text-4xl font-semibold leading-none tracking-tight text-fg">{total}</p>
             <p className="mt-1.5 text-xs text-fg-muted">skills across {skillGroups.length} domains</p>
             <ul className="mt-6 space-y-3.5">
