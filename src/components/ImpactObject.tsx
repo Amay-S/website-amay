@@ -19,7 +19,7 @@ export default function ImpactObject({ index, className }: { index: number; clas
   useEffect(() => {
     if (index) return;
     const all = (kind: string) => [...ref.current!.closest("section")!.querySelectorAll<HTMLElement>(`[data-impact="${kind}"]`)];
-    scene.set({ impact: { home: all("home")[0], cells: all("object"), texts: all("text") } });
+    scene.set({ impact: { home: all("home")[0], cells: all("object") } });
     return () => scene.set({ impact: null });
   }, [index]);
 

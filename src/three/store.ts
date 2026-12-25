@@ -45,13 +45,12 @@ export type SceneState = {
   /** DOM anchors the scene composes against. */
   stageEl: HTMLElement | null;
   textEl: HTMLElement | null;
-  /** "How I ship": where the core goes, the heading it passes on small screens, and what the panel is doing. */
+  /** "How I ship": where the core goes, and what the panel is doing. */
   shipEl: HTMLElement | null;
-  shipTextEl: HTMLElement | null;
   shipStage: number;
   shipPaused: boolean;
-  /** "Impact in numbers": the core's place on desktop, the four object cells and the text the core passes. */
-  impact: { home: HTMLElement; cells: HTMLElement[]; texts: HTMLElement[] } | null;
+  /** "Impact in numbers": the core's place on desktop and the four object cells. */
+  impact: { home: HTMLElement; cells: HTMLElement[] } | null;
   /** The project selector: its box, one element per project, and which is chosen or under the mouse. */
   gallery: { box: HTMLElement; items: HTMLElement[]; active: number; hover: number | null } | null;
   demos: Partial<Record<Place, Demo>>;
@@ -70,7 +69,6 @@ let state: SceneState = {
   stageEl: null,
   textEl: null,
   shipEl: null,
-  shipTextEl: null,
   shipStage: 0,
   shipPaused: false,
   impact: null,

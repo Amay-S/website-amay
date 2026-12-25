@@ -25,8 +25,8 @@ export default function ShipStage() {
   const failed = useScene((s) => s.failed);
 
   useEffect(() => {
-    scene.set({ shipEl: ref.current, shipTextEl: document.getElementById("how-i-ship-heading") });
-    return () => scene.set({ shipEl: null, shipTextEl: null });
+    scene.set({ shipEl: ref.current });
+    return () => scene.set({ shipEl: null });
   }, []);
 
   return (

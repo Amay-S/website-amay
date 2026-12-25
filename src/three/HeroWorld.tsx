@@ -3,6 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { createClearance } from "./clearance";
 import { CAMERA, CORE_RADIUS, IMPACT, MIN_FPS_SHARE, OVERSCAN, PALETTE, PMO, SHIP, TIMING, type Quality, type ThemeName } from "./config";
 import { createImpact, type Cell } from "./impact";
 import { createGallery } from "./gallery";
@@ -275,11 +276,13 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
   const radius = mobile ? CORE_RADIUS.mobile : CORE_RADIUS.desktop;
   const entries = useMemo(() => entryPoints(radius), [radius]);
 
-  const clock = useRef({ t: 0, flow: TIMING.startAt, nextPulse: 6.5, pulseAt: -1, tiltX: 0, tiltY: 0, drawn: 0, frames: 0, span: 0, hold: 0, before: 0, slow: 0, warm: 0, sway: 0, size: 1, glow: 0, tilt: 0, ready: false, settle: 0 });
+  const clock = useRef({ t: 0, flow: TIMING.startAt, nextPulse: 6.5, pulseAt: -1, tiltX: 0, tiltY: 0, drawn: 0, frames: 0, span: 0, hold: 0, before: 0, slow: 0, warm: 0, sway: 0, size: 1, glow: 0, tilt: 0, ready: false, settle: 0, vis: 1 });
   const tmp = useMemo(
     () => ({ v: new THREE.Vector3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc: new THREE.Vector2(), b: new THREE.Color() }),
     [],
   );
+  const clearance = useMemo(() => createClearance(), []);
+  useEffect(() => () => clearance.dispose(), [clearance]);
   const fine = useMemo(() => matchMedia("(pointer: fine)").matches, []);
 
   useFrame((_, delta) => {
@@ -368,7 +371,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
         const el = st.demos[place];
         if (!el) return;
         const q = el.signal.getBoundingClientRect(), plan = place === "project" ? signalPlan(q.width, q.height) : { x: q.width / 2, coreY: q.height / 2, r: q.height / 2 };
-        const y = q.top + plan.coreY, end = H < 500 ? H - plan.r - 20 : H * 0.62, raw = Math.min(1, Math.max(0, (H * 1.02 - y) / (H * 1.02 - end)));
+        const y = q.top + plan.coreY, end = H < 500 ? H - plan.r - 20 : H * 0.76, raw = Math.min(1, Math.max(0, (H * 1.02 - y) / (H * 1.02 - end)));
         const k = reduced ? (raw > 0.4 ? 1 : 0) : raw * raw * (3 - 2 * raw);
         if (k === 0) return;
         for (const other of docked) other.k *= 1 - k;
@@ -389,17 +392,15 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     w.ribbons.forEach((o) => (o.visible = fold < 0.995));
     stages.pieces.visible = stages.beams.visible = open > 0.001;
 
-    // On phones and tablets the core passes behind the section heading: dim it there
-    let vis = 1 - flight * 0.7; // it crosses text on the way
-    if (mobile && st.shipTextEl && travel > 0 && !reduced) {
-      const px = (unit * H) / worldH;
-      for (const el of [st.shipTextEl, ...(onward > 0 ? st.impact!.texts : [])]) {
-        const q = el.getBoundingClientRect();
-        if (q.right < cx - px || q.left > cx + px) continue;
-        vis = Math.min(vis, 0.16 + 0.84 * smooth(px * 0.35, px * 1.25, Math.max(q.top - cy, cy - q.bottom)));
-      }
-    }
+    // The core never covers text, badges, panels or buttons: gone before it touches one, back once there is room.
+    // On the way it needs a wide berth; at its dock, where the layout keeps a gap, a narrow one
+    const wide = 5 + 19 * Math.max(flight, Math.sin(travel * Math.PI), Math.sin(onward * Math.PI));
+    const room = smooth(0, wide, clearance.around(cx, cy, ((radius * unit * H) / worldH) * Math.max(1, c.size) * 1.03, wide, flight > 0.03));
+    c.vis = reduced || room < c.vis || t < 0.5 ? room : c.vis + (room - c.vis) * (1 - Math.exp(-dt * 6));
+    const vis = c.vis;
     u.uVis.value = vis;
+    w.shadow.visible = vis > 0.01;
+    (w.shadow.material as THREE.MeshBasicMaterial).opacity = pal.shadowOpacity * vis;
 
     // Opaque from its first frame: the matching still on top does the crossfade
     onDraw();
@@ -508,7 +509,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
         impact.update({
           dt, reduced: reduced || OVERSCAN > 1, cells, tiltX: c.tiltX, tiltY: c.tiltY, core: corePos, coreRadius: r * 1.02,
           // Lines are left out of the stills, where each object stands alone
-          connect: cells.map((k) => OVERSCAN > 1 ? 0 : (mobile ? smooth(0.9, 1, onward) * (1 - smooth(1.9, 2.5, Math.abs(corePos.y - k.y) / k.unit)) * vis : smooth(0.8, 1, onward))),
+          connect: cells.map((k) => OVERSCAN > 1 ? 0 : (mobile ? smooth(0.9, 1, onward) * (1 - smooth(1.9, 2.5, Math.abs(corePos.y - k.y) / k.unit)) * vis : smooth(0.8, 1, onward) * vis)),
         });
       }
     }
