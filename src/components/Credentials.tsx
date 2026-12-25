@@ -1,19 +1,91 @@
-import { ArrowUpRight, ShieldCheck } from "lucide-react";
+"use client";
+
+import { ArrowUpRight, GraduationCap, ShieldCheck } from "lucide-react";
+import { useState } from "react";
 import { plural, site } from "@/lib/site";
-import { Console, ExternalLink, Section, Signal, cx } from "./ui";
+import type { HonoursData } from "@/three/projects/honours";
+import { draftMark } from "./draft";
+import { useDemo } from "./projects/useDemo";
+import { ExternalLink, Section, Signal, cx } from "./ui";
 
-/** Issuer color, so badges from the same body read as a set. */
-function issuerTone(issuer: string) {
-  if (issuer.includes("Amazon")) return "var(--warning)";
-  if (issuer.includes("Microsoft")) return "var(--accent-2)";
-  if (issuer.includes("FinOps")) return "var(--accent)";
-  return "var(--accent-3)";
-}
+const { active, inProgress } = site.certifications;
+const edu = site.education;
+const issuers = new Set(active.map((c) => c.issuer)).size;
 
+type Medal = { name: string; issuer: string; logo: string | null; url?: string; open?: boolean; note?: string };
+const medals: Medal[] = [
+  ...active.map((c) => ({ name: c.name, issuer: c.issuer, logo: c.logo, url: c.credentialUrl })),
+  ...inProgress.map((c) => ({ name: c.name, issuer: c.issuer.replace(" (PMI)", ""), logo: c.logo, open: true })),
+  { name: edu.degree, issuer: edu.institution, logo: null, note: edu.years },
+];
+const EDU = medals.length - 1;
+const data = { open: medals.map((m) => !!m.open), logos: medals.map((m) => m.logo) };
+
+/** Medallions of glass and metal. Each one is a button that turns over to its issuer and verification link. */
 export default function Credentials() {
-  const { active, inProgress } = site.certifications;
-  const edu = site.education;
-  const issuers = new Set(active.map((c) => c.issuer)).size;
+  const [flipped, setFlipped] = useState<number | null>(null);
+  const { mode, area, signal, label } = useDemo("credentials", medals.length * 2, { flipped, ...data } satisfies HonoursData, "credentials");
+
+  const medal = (i: number) => {
+    const m = medals[i], on = flipped === i;
+    return (
+      <div className="relative mx-auto aspect-square w-full max-w-[10.5rem]">
+        <button
+          ref={label(i)}
+          type="button"
+          aria-pressed={on}
+          aria-label={`${m.name}: turn over`}
+          onClick={() => setFlipped(on ? null : i)}
+          onPointerMove={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.dataset.tx = (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(2);
+            e.currentTarget.dataset.ty = (1 - ((e.clientY - r.top) / r.height) * 2).toFixed(2);
+          }}
+          onPointerLeave={(e) => {
+            delete e.currentTarget.dataset.tx;
+            delete e.currentTarget.dataset.ty;
+          }}
+          className="absolute inset-0 grid place-items-center rounded-full"
+        >
+          {mode === "css" && (
+            <span className={cx("grid h-full w-full place-items-center rounded-full border-4", m.open ? "border-dashed border-border-strong" : "border-accent", on ? "bg-surface" : "bg-logo-plate")}>
+              {!on && (m.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- static export; pre-sized WebP
+                <img src={m.logo} alt="" width={80} height={80} className={cx("h-[52%] w-[52%] object-contain", m.open && "opacity-60")} />
+              ) : (
+                <GraduationCap className="h-[45%] w-[45%] text-[#1d4ed8]" strokeWidth={1.5} aria-hidden />
+              ))}
+            </span>
+          )}
+        </button>
+        {/* The words on the back */}
+        <div ref={label(medals.length + i)} className={cx("pointer-events-none absolute inset-[13%] flex flex-col items-center justify-center text-center", !on && "invisible")}>
+          <p className="text-[0.8rem] font-semibold leading-tight text-fg">{m.issuer}</p>
+          {m.url && (
+            <ExternalLink href={m.url} aria-label={`View credential: ${m.name}`} className="pointer-events-auto inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-[0.78rem] font-medium text-accent hover:underline">
+              View credential
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            </ExternalLink>
+          )}
+          {m.open && <p className="mt-1.5 text-[0.78rem] font-medium text-warning">In progress</p>}
+          {m.note && <p className="mt-1.5 text-[0.78rem] text-fg-muted">{m.note}</p>}
+        </div>
+      </div>
+    );
+  };
+  const badge = (open?: boolean) => (
+    <p className={cx("mt-2 inline-flex items-center gap-1 label", open ? "text-warning" : "text-success")}>
+      {!open && <ShieldCheck className="h-3 w-3" aria-hidden />}
+      {open ? "In progress" : "Verified"}
+    </p>
+  );
+  const card = (i: number) => (
+    <article key={medals[i].name} className="text-center">
+      {medal(i)}
+      <h4 className="mx-auto mt-4 max-w-[13rem] text-balance font-display text-[0.95rem] font-semibold leading-snug text-fg">{medals[i].name}</h4>
+      {badge(medals[i].open)}
+    </article>
+  );
 
   return (
     <Section
@@ -22,114 +94,62 @@ export default function Credentials() {
       title="Certifications & education"
       intro={`${plural(active.length, "active certification")} across AWS, Microsoft Azure, and the FinOps Foundation.`}
     >
-      {/* ── Active certifications ── */}
-      <Console
-        title={`Certifications · ${plural(issuers, "issuer")}`}
-        meta={<Signal tone="success">{active.length} verified</Signal>}
-        bodyClassName="p-3 sm:p-4"
-      >
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {active.map((c) => (
-            <li key={c.name} className="sm:last:odd:col-span-2 lg:last:odd:col-span-1">
-              <article className="kpi-pop relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface p-4">
-                <span
-                  aria-hidden
-                  className="absolute inset-x-0 top-0 h-[2px] opacity-70"
-                  style={{ background: `linear-gradient(90deg, transparent, ${issuerTone(c.issuer)}, transparent)` }}
-                />
-                <div className="flex items-start justify-between gap-3">
-                  {/* Logos stay full color on a soft light plate in both themes */}
-                  <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-border bg-logo-plate p-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- static export; pre-sized WebP */}
-                    <img src={c.logo} alt="" width={48} height={48} loading="lazy" className="h-12 w-12 object-contain" />
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[rgb(var(--success-rgb)/0.35)] bg-[rgb(var(--success-rgb)/0.08)] px-2 py-0.5 label text-success">
-                    <ShieldCheck className="h-3 w-3" aria-hidden />
-                    Verified
-                  </span>
-                </div>
+      <div ref={area} data-section="area" className="relative grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-8 lg:gap-y-7">
+        <div className="col-span-full flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold text-fg">Certifications · {plural(issuers, "issuer")}</h3>
+          <Signal tone="success">{active.length} verified</Signal>
+          <p className="w-full text-sm text-fg-muted">
+            <span className={draftMark}>Select a medallion to turn it over.</span>
+          </p>
+        </div>
+        {active.map((_, i) => card(i))}
 
-                <p className="mt-4 flex items-center gap-1.5 label text-fg-subtle">
-                  <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: issuerTone(c.issuer) }} />
-                  {c.issuer}
-                </p>
-                <h3 className="mt-1.5 font-display text-[0.95rem] font-semibold leading-snug text-fg">{c.name}</h3>
+        {/* The core docks beside the last one, or between the two groups on wide screens */}
+        <div className="grid place-items-center lg:col-start-3 lg:row-start-4">
+          <div ref={signal} aria-hidden className={cx("pointer-events-none h-24 w-24 lg:h-[7.5rem] lg:w-[7.5rem]", mode !== "css" && "-mt-20 lg:-mt-16")} />
+        </div>
 
-                {c.credentialUrl && (
-                  <ExternalLink
-                    href={c.credentialUrl}
-                    aria-label={`View credential: ${c.name}`}
-                    className="mt-auto inline-flex items-center gap-1 pt-4 label text-accent hover:underline"
-                  >
-                    View credential
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                  </ExternalLink>
-                )}
-              </article>
-            </li>
-          ))}
-        </ul>
-      </Console>
+        <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6 lg:col-span-2 lg:row-start-3 lg:mt-6">
+          <h3 className="text-sm font-semibold text-fg">In progress</h3>
+          <Signal tone="warning">{inProgress.length} underway</Signal>
+        </div>
+        {inProgress.map((_, i) => (
+          <div key={i} className="lg:row-start-4">
+            {card(active.length + i)}
+          </div>
+        ))}
 
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-12">
-        {/* ── In progress ── */}
-        <Console
-          title="In progress"
-          meta={<Signal tone="warning">{inProgress.length} underway</Signal>}
-          className="lg:col-span-5"
-        >
-          <ul className="divide-y divide-border">
-            {inProgress.map((c) => (
-              <li key={c.name} className="flex items-center gap-4 px-5 py-4">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-border bg-logo-plate p-1.5">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- static export; pre-sized WebP */}
-                  <img src={c.logo} alt="" width={36} height={36} loading="lazy" className="h-9 w-9 object-contain" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 label text-fg-subtle">
-                    <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: issuerTone(c.issuer) }} />
-                    {c.issuer.replace(" (PMI)", "")}
-                  </p>
-                  <p className="mt-1 text-sm font-semibold leading-snug text-fg">{c.name}</p>
-                </div>
-                <span className="hidden shrink-0 rounded-full border border-[rgb(var(--warning-rgb)/0.35)] bg-[rgb(var(--warning-rgb)/0.08)] px-2 py-0.5 label text-warning sm:inline">
-                  In progress
-                </span>
+        <div className="col-span-full flex items-center justify-between gap-4 border-t border-border pt-6 lg:col-span-2 lg:col-start-4 lg:row-start-3 lg:mt-6">
+          <h3 className="text-sm font-semibold text-fg">Education</h3>
+          <span className="font-mono text-xs text-fg-muted">{edu.years}</span>
+        </div>
+        <article className="col-span-full grid items-start gap-x-8 gap-y-5 sm:grid-cols-[10.5rem_1fr] lg:col-span-2 lg:col-start-4 lg:row-start-4 lg:grid-cols-2">
+          {medal(EDU)}
+          <div className="text-center sm:text-left">
+            <p className="label text-fg-subtle">{edu.location}</p>
+            <h4 className="mt-1.5 font-display text-base font-semibold leading-snug text-fg">{edu.institution}</h4>
+            <dl className="mt-3 space-y-2 text-sm">
+              <div>
+                <dt className="label text-fg-subtle">Degree</dt>
+                <dd className="mt-0.5 font-medium text-fg">{edu.degree}</dd>
+              </div>
+              <div>
+                <dt className="label text-fg-subtle">Minor</dt>
+                <dd className="mt-0.5 font-medium text-fg">{edu.minor}</dd>
+              </div>
+            </dl>
+          </div>
+        </article>
+        <div className="col-span-full flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 sm:justify-start lg:justify-end">
+          <p className="label text-fg-subtle">Relevant coursework</p>
+          <ul className="flex flex-wrap justify-center gap-1.5 sm:justify-start">
+            {edu.coursework.map((c) => (
+              <li key={c} className="rounded-md border border-border bg-surface-2 px-2 py-1 font-mono text-[0.7rem] text-fg-muted">
+                {c}
               </li>
             ))}
           </ul>
-        </Console>
-
-        {/* ── Education ── */}
-        <Console title="Education" meta={<span>{edu.years}</span>} className="lg:col-span-7">
-          <div className="p-5 sm:p-6">
-            <p className="flex items-center gap-1.5 label text-fg-subtle">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent-3" />
-              {edu.location}
-            </p>
-            <h3 className="mt-1.5 font-display text-lg font-semibold text-fg">{edu.institution}</h3>
-
-            <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="kpi-pop rounded-xl border border-border bg-surface px-4 py-3">
-                <dt className="label text-fg-subtle">Degree</dt>
-                <dd className="mt-1 text-sm font-medium text-fg">{edu.degree}</dd>
-              </div>
-              <div className="kpi-pop rounded-xl border border-border bg-surface px-4 py-3">
-                <dt className="label text-fg-subtle">Minor</dt>
-                <dd className="mt-1 text-sm font-medium text-fg">{edu.minor}</dd>
-              </div>
-            </dl>
-
-            <p className="mt-5 label text-fg-subtle">Relevant coursework</p>
-            <ul className="mt-2.5 flex flex-wrap gap-1.5">
-              {edu.coursework.map((c) => (
-                <li key={c} className={cx("rounded-md border border-border bg-surface-2 px-2 py-1 font-mono text-[0.7rem] text-fg-muted")}>
-                  {c}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Console>
+        </div>
       </div>
     </Section>
   );
