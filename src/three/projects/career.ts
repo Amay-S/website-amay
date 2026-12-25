@@ -60,7 +60,7 @@ export function createCareer(shared: Record<string, THREE.IUniform>): DemoScene 
     if (!f.reduced) spin += kit.dt * (0.1 + out.ready * 0.15);
     c.copy(f.core);
     ring.setFromEuler(e.set(0.3 + f.tiltX, -0.28 + f.tiltY, 0));
-    const R = 1.62 - out.ready * 0.07, tangent = Math.min(0.78, ((2 * Math.PI * R) / n) * (0.8 + out.ready * 0.16)), show = smooth(0.25, 1, f.docked);
+    const R = 1.62 - out.ready * 0.07, tangent = Math.min(0.78, ((2 * Math.PI * R) / n) * (0.8 + out.ready * 0.16)), show = smooth(0.8, 1, f.docked) * f.seen;
     count = 0;
     mods.forEach((m, i) => {
       if (i >= n) return;

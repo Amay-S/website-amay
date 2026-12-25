@@ -21,6 +21,8 @@ export type DemoFrame = {
   coreRadius: number;
   /** 0 to 1: how far the core has arrived here (and not yet left for the next place). */
   docked: number;
+  /** 0 to 1: how visible the core is. It is hidden wherever it would cover something. */
+  seen: number;
 };
 
 /** One project's 3D. Created when the project is chosen, disposed when another one is. */

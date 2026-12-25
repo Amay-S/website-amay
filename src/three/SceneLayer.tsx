@@ -29,13 +29,34 @@ function webglAvailable() {
   }
 }
 
+/**
+ * The page without 3D has other heights, so a direct link (#skills) would end up beside its
+ * section. Goes back to it while the page settles, until the visitor moves by themselves.
+ */
+function keepPlace() {
+  const id = decodeURIComponent(location.hash.slice(1)).split("/")[0], target = id ? document.getElementById(id) : null;
+  if (!target) return;
+  const root = document.documentElement, moves = ["wheel", "touchstart", "pointerdown", "keydown"];
+  const ro = new ResizeObserver(() => (location.hash.includes("/") ? document.querySelector("article:not([hidden])") ?? target : target).scrollIntoView({ behavior: "instant" }));
+  const stop = () => {
+    ro.disconnect();
+    clearTimeout(timer);
+    moves.forEach((m) => removeEventListener(m, stop));
+  };
+  const timer = setTimeout(stop, 2500);
+  ro.observe(root);
+  ro.observe(document.body);
+  moves.forEach((m) => addEventListener(m, stop, { passive: true }));
+  return stop;
+}
+
 export default function SceneLayer() {
   const [go, setGo] = useState(false);
 
   useEffect(() => {
     if (!webglAvailable()) {
       scene.set({ failed: true });
-      return;
+      return keepPlace();
     }
     let cancelled = false;
     const start = () => {

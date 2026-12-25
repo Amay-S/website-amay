@@ -420,7 +420,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
       own.root.visible = !!el && (near(el.area) || near(el.signal));
       if (!own.root.visible) continue;
       const k = docked.find((x) => x.place === place)?.k ?? 0;
-      own.update({ dt, reduced, el: el!, W, H, k: worldH / H, mobile, tiltX: c.tiltX, tiltY: c.tiltY, core: g.position, coreRadius: radius * unit, docked: k });
+      own.update({ dt, reduced, el: el!, W, H, k: worldH / H, mobile, tiltX: c.tiltX, tiltY: c.tiltY, core: g.position, coreRadius: radius * unit, docked: k, seen: vis });
       at += k;
       progress += own.progress * k;
       done += own.ready * k;

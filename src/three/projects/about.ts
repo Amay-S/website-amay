@@ -13,7 +13,7 @@ export function createAbout(shared: Record<string, THREE.IUniform>): DemoScene {
   const kit = createKit(shared, { pieces: N + 70, links: 40, dots: 26 });
   const panels = Array.from({ length: N }, () => ({ on: 0, open: 0, t: 0 }));
   let opened = 0, started = false;
-  const p = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), turn = new THREE.Quaternion(), own = new THREE.Quaternion(), e = new THREE.Euler();
+  const p = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), dock = new THREE.Vector3(), q = new THREE.Quaternion(), turn = new THREE.Quaternion(), own = new THREE.Quaternion(), e = new THREE.Euler();
   let unit = 1, alpha = 1, lit = 0, still = false;
 
   /** Model space: about 2 units across, centred on the upper part of the panel. */
@@ -87,8 +87,9 @@ export function createAbout(shared: Record<string, THREE.IUniform>): DemoScene {
     kit.begin(f, { lean: 0.02, scale: 0.97 });
     const m = panelsLayout(kit.w, kit.h);
     still = f.reduced;
-    // Opens once, when the core has nearly arrived
-    if (!started && (f.docked > 0.55 || f.reduced)) started = true;
+    // Opens once, as soon as the panels' place is on screen, from where the core docks
+    const from = kit.sig(kit.sw / 2, kit.sh / 2, 0, dock);
+    if (!started && (f.reduced || f.el.area.getBoundingClientRect().top + m.ph * 0.6 < f.H)) started = true;
     opened = f.reduced ? 9 : started ? opened + kit.dt : 0;
 
     panels.forEach((k, i) => {
@@ -96,9 +97,9 @@ export function createAbout(shared: Record<string, THREE.IUniform>): DemoScene {
       k.on = ease(k.on, d.pick === i ? 1 : 0, 7);
       k.t = d.pick === i ? k.t + kit.dt : k.on < 0.02 ? 0 : k.t;
       k.open = go;
-      if (go <= 0.001) return kit.label(f.el.labels[i], f.core, 0, 0);
+      if (go <= 0.001) return kit.label(f.el.labels[i], from, 0, 0);
       const home = kit.at(o.x, o.y + k.on * (m.small ? 0 : 10), k.on * (m.small || m.low ? 26 : 88) - o.u * o.u * 20, b);
-      p.copy(f.core).lerp(home, go);
+      p.copy(from).lerp(home, go);
       p.z += Math.sin(go * Math.PI) * 0.8;
       kit.turn(0, -o.u * 0.24 * (1 - k.on * 0.6) + (1 - go) * 1.6, 0, undefined, turn);
       const size = 0.12 + 0.88 * go;

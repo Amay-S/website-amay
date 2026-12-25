@@ -60,7 +60,7 @@ export default function LaunchPad() {
           )}
         </div>
       </div>
-      <div className="flex min-h-12 flex-col items-center gap-2">
+      <div className="mt-5 flex min-h-12 flex-col items-center gap-2">
         <button type="button" onClick={ship} aria-disabled={start !== null} className={cx(btnPrimary, start !== null && "opacity-70")}>
           <Rocket className="h-4 w-4" aria-hidden />
           Ship it
