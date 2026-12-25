@@ -30,6 +30,8 @@ export type SceneState = {
   shipTextEl: HTMLElement | null;
   shipStage: number;
   shipPaused: boolean;
+  /** "Impact in numbers": the core's place on desktop, the four object cells and the text the core passes. */
+  impact: { home: HTMLElement; cells: HTMLElement[]; texts: HTMLElement[] } | null;
 };
 
 let state: SceneState = {
@@ -46,6 +48,7 @@ let state: SceneState = {
   shipTextEl: null,
   shipStage: 0,
   shipPaused: false,
+  impact: null,
 };
 
 const listeners = new Set<() => void>();

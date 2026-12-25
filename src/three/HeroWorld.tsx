@@ -3,7 +3,8 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { CAMERA, CORE_RADIUS, MIN_FPS_SHARE, OVERSCAN, PALETTE, SHIP, TIMING, type Quality, type ThemeName } from "./config";
+import { CAMERA, CORE_RADIUS, IMPACT, MIN_FPS_SHARE, OVERSCAN, PALETTE, SHIP, TIMING, type Quality, type ThemeName } from "./config";
+import { createImpact, type Cell } from "./impact";
 import { entryPoints, fabricGeometry, facetPlanes, hitSamples, nodesGeometry, pointsGeometry } from "./ribbons";
 import {
   cardVertex, coreFragment, coreVertex, fabricFragment, fabricVertex, haloFragment,
@@ -17,7 +18,7 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Everything the scene draws: eight draw calls at most, all animation on the GPU, no post-processing. */
+/** Everything the scene draws: at most eight draw calls around the core and six for the impact objects, all animation on the GPU, no post-processing. */
 function build(quality: Quality) {
   const color = () => ({ value: new THREE.Color() });
   // One object per value; materials reference the same object, so each is set once per frame
@@ -68,23 +69,52 @@ function build(quality: Quality) {
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = -1.7;
 
+  const impact = createImpact(u, map);
+
+  const travelling = new THREE.Group(); // moves with the core; the impact objects stay on the page
   const root = new THREE.Group();
   const order = [shadow, core, stages.pieces, stages.beams, fabric, points, nodes, halo];
   order.forEach((o, i) => (o.renderOrder = i));
-  root.add(...order);
+  travelling.add(...order);
+  root.add(travelling, impact.root);
   const blended = [fabric, points, nodes, halo];
   return {
-    u, root, core, points, shadow, stages, blended,
+    u, root, travelling, impact, core, points, shadow, stages, blended,
     ribbons: [fabric, points, nodes],
     dispose() {
       map.dispose();
       stages.dispose();
+      impact.dispose();
       [shadow, core, ...blended].forEach((o) => {
         o.geometry.dispose();
         (o.material as THREE.Material).dispose();
       });
     },
   };
+}
+
+/**
+ * The core's place in "Impact in numbers", in screen px. On desktop it sits still between
+ * the four objects. Stacked, it rests above each object in turn and glides to the next as
+ * the page scrolls. `first` is where it arrives.
+ */
+function coreHome(el: { home: HTMLElement; cells: HTMLElement[] }, mobile: boolean, H: number) {
+  if (!mobile) {
+    const r = el.home.getBoundingClientRect(), y = r.top + r.height / 2;
+    return { x: r.left + r.width / 2, y, first: y };
+  }
+  const docks = el.cells.map((c) => {
+    const r = c.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + 38 };
+  });
+  let { x, y } = docks[0];
+  for (let i = 1; i < docks.length; i++) {
+    // Moves on once the current object has been read: its top passes the upper edge
+    const k = smooth(H * 0.7, H * 0.32, docks[i].y);
+    x += (docks[i].x - x) * k;
+    y += (docks[i].y - y) * k;
+  }
+  return { x, y, first: docks[0].y };
 }
 
 type Props = {
@@ -122,8 +152,13 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     const s = w.shadow.material as THREE.MeshBasicMaterial;
     s.opacity = pal.shadowOpacity;
     s.color.set(theme === "dark" ? "#000000" : "#1e293b");
-    w.stages.uniforms.uGreen.value.set(pal.green);
-    [...w.blended, w.stages.beams].forEach((o) => ((o.material as THREE.Material).blending = pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending));
+    for (const m of [w.stages.uniforms, w.impact.uniforms]) {
+      m.uGreen.value.set(pal.green);
+      m.uWarn.value.set(pal.warn);
+    }
+    w.impact.shadow.opacity = pal.shadowOpacity * 0.8;
+    w.impact.shadow.color.copy(s.color);
+    [...w.blended, w.stages.beams, ...w.impact.blended].forEach((o) => ((o.material as THREE.Material).blending = pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending));
     invalidate();
   }, [w, pal, theme, invalidate]);
 
@@ -186,13 +221,14 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
 
   useFrame((_, delta) => {
     if (!ready) return;
-    const { u, root: g, core } = w;
+    const { u, travelling: g, core, impact } = w;
     const st = scene.get();
     const c = clock.current;
     // Still invisible: introduce one object per frame, so the GPU never sets up all of them at once
-    if (c.warm < g.children.length) {
+    const parts = [...g.children, ...impact.root.children];
+    if (c.warm < parts.length) {
       c.warm++;
-      g.children.forEach((o, i) => (o.visible = i < c.warm));
+      parts.forEach((o, i) => (o.visible = i < c.warm));
       if (reduced) invalidate();
       return;
     }
@@ -231,7 +267,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
 
     // ── Composition: the core sits on the hero stage, then travels to "How I ship" ──
     const { stages } = w;
-    let travel = 0, unit = 1, cx = W / 2, cy = H / 2;
+    let travel = 0, onward = 0, unit = 1, cx = W / 2, cy = H / 2;
     if (st.stageEl) {
       const r = st.stageEl.getBoundingClientRect();
       cx = r.left + r.width * (mobile ? 0.5 : 0.56);
@@ -247,13 +283,24 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
         cx += (q.left + q.width / 2 - cx) * e;
         cy += (qy - cy) * e;
         unit += (Math.min(q.width / 5.7, q.height / 5) - unit) * e;
+        if (st.impact && travel === 1) {
+          // ...and on to "Impact in numbers", once "How I ship" has moved up out of the way
+          const home = coreHome(st.impact, mobile, H);
+          const leave = scrollY + qy - H * (mobile ? 0.14 : 0.34), arrive = Math.max(leave + 1, scrollY + home.first - H * (mobile ? 0.42 : 0.62));
+          onward = Math.min(1, Math.max(0, (scrollY - leave) / (arrive - leave)));
+          if (reduced) onward = onward > 0.5 ? 1 : 0;
+          const k = onward * onward * (3 - 2 * onward);
+          cx += (home.x - cx) * (mobile ? k : smooth(0, 0.62, onward)); // sideways first, clear of the objects
+          cy += (home.y - cy) * k;
+          unit += ((mobile ? IMPACT.corePx.mobile : IMPACT.corePx.desktop * Math.min(1, W / 1440)) / radius - unit) * k;
+        }
       }
       unit *= worldH / H;
       g.position.set((cx / W - 0.5) * worldH * (W / H), -(cy / H - 0.5) * worldH, 0);
       g.scale.setScalar(unit);
     }
     // Small screens fold sooner, before the ribbons reach the next heading
-    const fold = Math.min(1, travel / (mobile ? 0.5 : 0.7)), open = smooth(0.55, 1, travel);
+    const fold = Math.min(1, travel / (mobile ? 0.5 : 0.7)), open = smooth(0.55, 1, travel) * (1 - smooth(0, 0.3, onward));
     u.uFold.value = fold;
     w.ribbons.forEach((o) => (o.visible = fold < 0.995));
     stages.pieces.visible = stages.beams.visible = open > 0.001;
@@ -261,9 +308,12 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     // On phones and tablets the core passes behind the section heading: dim it there
     let vis = 1;
     if (mobile && st.shipTextEl && travel > 0 && !reduced) {
-      const q = st.shipTextEl.getBoundingClientRect(), px = (unit * H) / worldH;
-      const gap = Math.max(q.top - cy, cy - q.bottom);
-      vis = 0.16 + 0.84 * smooth(px * 0.35, px * 1.25, gap);
+      const px = (unit * H) / worldH;
+      for (const el of [st.shipTextEl, ...(onward > 0 ? st.impact!.texts : [])]) {
+        const q = el.getBoundingClientRect();
+        if (q.right < cx - px || q.left > cx + px) continue;
+        vis = Math.min(vis, 0.16 + 0.84 * smooth(px * 0.35, px * 1.25, Math.max(q.top - cy, cy - q.bottom)));
+      }
     }
     u.uVis.value = vis;
 
@@ -333,6 +383,33 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     u.uB.value.set(pal.coreB).lerp(tmp.b, green);
     u.uA.value.set(pal.coreA).lerp(tmp.b, green * 0.45);
 
+    // ── "Impact in numbers": objects sit on their HTML cells; the core lights and connects them ──
+    impact.root.visible = false;
+    if (st.impact) {
+      const cells: Cell[] = st.impact.cells.map((el) => {
+        const r = el.getBoundingClientRect(), y = r.top + r.height * (mobile ? 0.56 : 0.5);
+        const px = Math.min(r.width / IMPACT.fit[0], (r.height * (mobile ? 0.9 : 1)) / IMPACT.fit[1]);
+        const edge = Math.abs(y / H - 0.5);
+        // On small screens one object at a time has the stage
+        const alpha = mobile && !reduced ? 1 - smooth(0.36, 0.56, edge) : 1;
+        return { x: ((r.left + r.width / 2) / W - 0.5) * worldH * (W / H), y: -(y / H - 0.5) * worldH, unit: (px * worldH) / H, alpha, seen: y > H * 0.04 && y < H * 0.88 };
+      });
+      const shown = st.impact.cells.some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.bottom > -40 && r.top < H + 40;
+      });
+      if (shown) {
+        impact.root.visible = true;
+        const corePos = tmp.v.setFromMatrixPosition(core.matrixWorld).clone();
+        const r = radius * unit * c.size;
+        impact.update({
+          dt, reduced: reduced || OVERSCAN > 1, cells, tiltX: c.tiltX, tiltY: c.tiltY, core: corePos, coreRadius: r * 1.02,
+          // Lines are left out of the stills, where each object stands alone
+          connect: cells.map((k) => OVERSCAN > 1 ? 0 : (mobile ? smooth(0.9, 1, onward) * (1 - smooth(1.9, 2.5, Math.abs(corePos.y - k.y) / k.unit)) * vis : smooth(0.8, 1, onward))),
+        });
+      }
+    }
+
     // ── Pointer: ribbon-space position for bending, and hover hit-testing ──
     const over = st.pointer.over;
     u.uPointerOn.value += ((over && !reduced ? 1 : 0) - u.uPointerOn.value) * 0.08;
@@ -364,7 +441,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
 
     // Text mask in drawing-buffer pixels. Desktop: everything left of the text's
     // right edge. Tablet and phone: the text block itself.
-    if (OVERSCAN > 1) u.uRect.value.set(-1e6, -1e6, -1e6, -1e6);
+    if (OVERSCAN > 1 || travel === 1) u.uRect.value.set(-1e6, -1e6, -1e6, -1e6);
     else if (st.textEl) {
       const r = st.textEl.getBoundingClientRect();
       const pad = 16;

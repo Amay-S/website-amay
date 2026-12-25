@@ -57,6 +57,21 @@ export const SHIP = {
   tilt: [0, 0.03, 0, 0, 0, 0.2],
 };
 
+/** "Impact in numbers": the four objects, in page order (people, releases, servers, outages). */
+export const IMPACT = {
+  /** Object size: units across and down that must fit its cell. */
+  fit: [3.35, 3.2] as [number, number],
+  /** Core radius in px, on desktop and on smaller screens. */
+  corePx: { desktop: 62, mobile: 34 },
+  /** Resting turn of each object, radians [x, y]. */
+  turn: [[0.12, 0.2], [0.34, -0.22], [0.2, -0.5], [0.08, -0.26]] as [number, number][],
+  /** Where the core connects: from the side on desktop, from above when stacked. */
+  port: [[0, 0, 0], [-1.5, -1.02, 0], [0.98, 0.1, 0.3], [-1.55, 0, 0.1]] as [number, number, number][],
+  portTop: [[0, 0, 0], [-1.5, -1.02, 0], [0, 1.02, 0], [0, 0.75, -0.16]] as [number, number, number][],
+  /** The clearest moment of each object, held with reduced motion. */
+  rest: [3, 3.05, 5.4, 5.2],
+};
+
 /** Ribbon count and team nodes: 4 workstreams, 10 people each (40+ engineers). */
 export const WORKSTREAMS = 4;
 export const NODES_PER_STREAM = 10;
@@ -80,6 +95,7 @@ export const PALETTE: Record<
     alphaMul: number;
     glow: number;
     green: string; // success only
+    warn: string; // idle servers and outages only
   }
 > = {
   dark: {
@@ -99,6 +115,7 @@ export const PALETTE: Record<
     alphaMul: 1,
     glow: 1,
     green: "#4ade80",
+    warn: "#fbbf24",
   },
   light: {
     bg: "#f8f8f9",
@@ -117,6 +134,7 @@ export const PALETTE: Record<
     alphaMul: 1.15,
     glow: 1,
     green: "#16a34a",
+    warn: "#d97706",
   },
 };
 

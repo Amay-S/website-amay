@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { scene, useScene } from "@/three/store";
+import { cx } from "./ui";
 
 /** What the core is showing, for anyone who cannot see it. */
 const PICTURE = [
@@ -43,12 +44,15 @@ export default function ShipStage() {
       onPointerUp={() => (x.current = null)}
       onPointerLeave={() => (x.current = null)}
       onPointerCancel={() => (x.current = null)}
-      className="h-full w-full touch-pan-y select-none short:sticky short:top-20 short:h-[76svh] lg:sticky lg:top-24 lg:h-[min(100svh-8rem,660px)]"
+      className={cx(
+        "h-full w-full touch-pan-y select-none short:top-20 short:h-[76svh] lg:top-24 lg:h-[min(100svh-8rem,660px)]",
+        !failed && "short:sticky lg:sticky", // sticky would lift the still above the page tint
+      )}
     >
       {/* Without WebGL: a still of the same stage. Only one theme's image is ever fetched. */}
       {failed && (
         <div
-          className="ship-still h-full w-full"
+          className="scene-still h-full w-full"
           style={{ "--dark": `url(/ship/${stage + 1}-dark.webp)`, "--light": `url(/ship/${stage + 1}-light.webp)` } as React.CSSProperties}
         />
       )}

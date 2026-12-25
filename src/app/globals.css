@@ -198,7 +198,8 @@ body {
   --ox: 100vw;
   --oy: 4px;
   position: absolute;
-  inset: calc(-1 * var(--oy)) -100vw -50svh calc(-1 * var(--ox));
+  --b: 0px; /* on desktop, down to the end of the hero and no further */
+  inset: calc(-1 * var(--oy)) -100vw calc(-1 * var(--b)) calc(-1 * var(--ox));
   overflow: hidden;
   mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.16) 10px, rgb(0 0 0 / 0.5) 20px, rgb(0 0 0 / 0.84) 30px, #000 40px);
 }
@@ -235,11 +236,13 @@ body {
   .hero-still > div {
     --ox: 8px;
     --oy: 50svh;
+    --b: max(0px, 50svh - 50cqh - 32px);
     mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.16) 22px, rgb(0 0 0 / 0.5) 45px, rgb(0 0 0 / 0.84) 68px, #000 90px);
   }
 }
-.ship-still { background: var(--light) center / contain no-repeat; }
-[data-theme="dark"] .ship-still { background-image: var(--dark); }
+/* Same layer as the canvas, under the page tint, so the image never shows as a box */
+.scene-still { position: relative; z-index: -20; background: var(--light) center / contain no-repeat; }
+[data-theme="dark"] .scene-still { background-image: var(--dark); }
 .bg-ambient {
   /* Site-wide backdrop: faint dot field over a soft blue wash that fades out
      toward the edges and bottom of the viewport. Fixed, so it stays put while

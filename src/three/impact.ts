@@ -1,0 +1,260 @@
+import * as THREE from "three";
+import { IMPACT } from "./config";
+import { capsuleFragment, capsuleVertex, dotsVertex, nodesFragment, pieceFragment, pieceVertex, signalFragment, signalVertex } from "./shaders";
+import { beamMesh, bump, prism, rand, smooth } from "./stages";
+
+/**
+ * "Impact in numbers": four objects that each count out their own figure.
+ *   0  40 people in four teams of ten
+ *   1  a 28-day track that launches one capsule a week
+ *   2  20 servers, of which 3 (15%) to 4 (20%) are idle and power down
+ *   3  a signal with four outages, one of which (25%) is repaired for good
+ * Each object lives in its own space of about 3 x 3 units, placed on its HTML cell.
+ */
+const SERVERS = 20, DAYS = 28;
+const PIECES = 4 + DAYS + 2 + 4 + SERVERS * 3 + 4; // team trays, days, rails, pads, servers with lights, time windows
+const LINKS = 4 + 1 + 4 + 36 + 4; // from the core, the teams' hub, to each team, inside the teams, capsule trails
+const IDLE = [6, 13, 16], BORDERLINE = 3;
+const HEALED = 2;
+const WINDOWS = [-1.11, -0.37, 0.37, 1.11];
+
+export type Cell = { x: number; y: number; unit: number; alpha: number; seen: boolean };
+export type ImpactFrame = {
+  dt: number;
+  reduced: boolean;
+  cells: Cell[];
+  tiltX: number;
+  tiltY: number;
+  /** Core in world space, its radius, and how firmly it is connected to each object. */
+  core: THREE.Vector3;
+  coreRadius: number;
+  connect: number[];
+};
+
+export function createImpact(shared: Record<string, THREE.IUniform>, shadowMap: THREE.Texture) {
+  const far = { uRect: { value: new THREE.Vector4(-1e6, -1e6, -1e6, -1e6) }, uFeather: { value: 1 }, uVis: { value: 1 } };
+  const uniforms = {
+    ...shared,
+    ...far,
+    uGreen: { value: new THREE.Color() },
+    uWarn: { value: new THREE.Color() },
+    uCore: { value: new THREE.Vector3() },
+    uUnit: { value: 1 },
+    uSignal: { value: new THREE.Vector4() }, // repaired up to x, repair strength, time, opacity
+  };
+  const inst = (count: number, size: number) => new THREE.InstancedBufferAttribute(new Float32Array(count * size), size).setUsage(THREE.DynamicDrawUsage);
+
+  // Glass and metal blocks: the same material as the "How I ship" pieces
+  const geo = prism(PIECES);
+  const pieces = new THREE.Mesh(geo.geometry, new THREE.ShaderMaterial({ uniforms, vertexShader: pieceVertex, fragmentShader: pieceFragment, transparent: true }));
+  const beams = beamMesh(LINKS, uniforms);
+
+  // The 40 people
+  const dotGeo = new THREE.BufferGeometry();
+  const dotP = new THREE.BufferAttribute(new Float32Array(40 * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const dotK = new THREE.BufferAttribute(new Float32Array(40 * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  dotGeo.setAttribute("position", dotP);
+  dotGeo.setAttribute("aK", dotK); // radius, brightness, opacity, colour
+  const dots = new THREE.Points(dotGeo, new THREE.ShaderMaterial({ uniforms, vertexShader: dotsVertex, fragmentShader: nodesFragment, transparent: true, depthWrite: false }));
+
+  // Release capsules
+  const body = new THREE.CapsuleGeometry(0.155, 0.27, 10, 28);
+  const capGeo = new THREE.InstancedBufferGeometry();
+  capGeo.setIndex(body.index);
+  capGeo.setAttribute("position", body.attributes.position);
+  capGeo.setAttribute("normal", body.attributes.normal);
+  capGeo.instanceCount = 4;
+  const capP = inst(4, 4), capQ = inst(4, 4), capK = inst(4, 2);
+  capGeo.setAttribute("aP", capP); // position, scale
+  capGeo.setAttribute("aQ", capQ);
+  capGeo.setAttribute("aK", capK); // opacity, thrust
+  const capsules = new THREE.Mesh(capGeo, new THREE.ShaderMaterial({ uniforms, vertexShader: capsuleVertex, fragmentShader: capsuleFragment, transparent: true }));
+
+  // The signal: one card, drawn as a line in its shader
+  const sigGeo = new THREE.BufferGeometry();
+  const sigP = new THREE.BufferAttribute(new Float32Array(12), 3).setUsage(THREE.DynamicDrawUsage);
+  sigGeo.setAttribute("position", sigP);
+  sigGeo.setAttribute("aAt", new THREE.Float32BufferAttribute([-1.6, -0.8, 1.6, -0.8, 1.6, 0.8, -1.6, 0.8], 2));
+  sigGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const signal = new THREE.Mesh(sigGeo, new THREE.ShaderMaterial({ uniforms, vertexShader: signalVertex, fragmentShader: signalFragment, transparent: true, depthWrite: false }));
+
+  // Contact shadows
+  const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }), 4);
+
+  const root = new THREE.Group();
+  const order = [shadows, pieces, capsules, beams.mesh, signal, dots];
+  order.forEach((o, i) => {
+    o.frustumCulled = false;
+    o.renderOrder = 10 + i;
+    root.add(o);
+  });
+
+  const v = new THREE.Vector3(), w = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion(), id = new THREE.Quaternion(), e = new THREE.Euler();
+  const Z = new THREE.Vector3(0, 0, 1), flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), m = new THREE.Matrix4();
+  const R = Array.from({ length: 4 }, () => new THREE.Quaternion());
+  const time = [0, 0, 0, 0];
+  let cells: Cell[] = [], n = 0;
+
+  /** Local point of object k to world. */
+  const at = (k: number, x: number, y: number, z: number, out: THREE.Vector3) => {
+    const c = cells[k];
+    out.set(x, y, z).applyQuaternion(R[k]).multiplyScalar(c.unit);
+    out.x += c.x;
+    out.y += c.y;
+    return out;
+  };
+  const block = (k: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, alpha: number, heat: number, tone = 0, rot = id, tri = 0) => {
+    const i = n++, u = cells[k].unit;
+    at(k, x, y, z, v).toArray(geo.aP.array, i * 3);
+    q.copy(R[k]).multiply(rot).toArray(geo.aQ.array, i * 4);
+    s.set(sx, sy, sz).multiplyScalar(u).toArray(geo.aS.array, i * 3);
+    geo.aMix.setXYZW(i, tri, tri, alpha * cells[k].alpha, heat);
+    geo.aGreen.setX(i, tone);
+  };
+  let l = 0;
+  const link = (a: THREE.Vector3, b: THREE.Vector3, width: number, strength: number, kind: number, phase: number) => {
+    beams.aA.setXYZ(l, a.x, a.y, a.z);
+    beams.aB.setXYZ(l, b.x, b.y, b.z);
+    beams.aK.setXYZW(l++, width, strength, kind, phase);
+  };
+
+  function people(t: number) {
+    const c = cells[0], joined = t * 26; // people light up one after another until all 40 are in
+    const hub = at(0, 0, 0, 0, new THREE.Vector3());
+    link(hub, hub, 0.34 * c.unit, c.alpha * 0.9, 1, 0);
+    for (let g = 0; g < 4; g++) {
+      const up = g < 2 ? 1 : -1;
+      const x = (g % 2 ? 1 : -1) * 0.76, y = (g < 2 ? 1 : -1) * 0.66, z = (g % 3 ? -0.16 : 0.16) + Math.sin(t * 0.7 + g * 1.6) * 0.05;
+      const live = 0.5 + 0.5 * Math.sin(t * 0.9 - g * 1.57), on = smooth(g * 10, g * 10 + 8, joined);
+      q.setFromAxisAngle(Z, (up * Math.PI) / 2);
+      block(0, x, y, z - 0.12, 1.28, 1.28, 0.06, 1, 0.12 + on * (0.16 + live * 0.22), 0, w4.copy(q), 1);
+      const centre = at(0, x, y, z - 0.02, new THREE.Vector3());
+      link(hub, centre, 0.05 * c.unit, c.alpha * on * 0.9, 0, (t * 0.35 + g * 0.25) % 1);
+      let i = 0;
+      const spots: THREE.Vector3[] = [];
+      for (let row = 0; row < 4; row++)
+        for (let k = 0; k <= row; k++, i++) {
+          const id2 = g * 10 + i, near = z + 0.06;
+          at(0, x + (k - row / 2) * 0.26, y + up * (0.45 - row * 0.225), near, v);
+          spots.push(v.clone());
+          const lit = smooth(id2, id2 + 1.6, joined), pop = bump(joined - id2 - 1.6, 1.6) * 0.5;
+          v.toArray(dotP.array, id2 * 3);
+          dotK.setXYZW(id2, 0.082 * c.unit * (0.55 + 0.45 * lit + pop * 0.3), 0.25 + lit * (0.72 + live * 0.35) + pop, c.alpha * (0.35 + 0.65 * lit), g % 3 ? 1 : 0);
+        }
+      // Each person is linked to the one above, so a team reads as a team
+      const parent = [0, 0, 0, 1, 1, 2, 3, 4, 4, 5];
+      for (let k = 1; k < 10; k++) link(spots[parent[k]], spots[k], 0.028 * c.unit, c.alpha * on * 0.5, 0, 0.95);
+    }
+  }
+  const w4 = new THREE.Quaternion();
+
+  function releases(t: number) {
+    const c = cells[1], cycle = 6.4, now = t % cycle, day = (now / 4.4) * DAYS, floor = -1.02;
+    for (let d = 0; d < DAYS; d++) {
+      const x = (d - (DAYS - 1) / 2) * 0.106;
+      const passed = smooth(d - 0.5, d + 0.8, day) * (1 - smooth(5.5, 6.3, now));
+      block(1, x, floor + 0.05, 0, 0.05, 0.035, 0.4, 1, 0.1 + passed * 0.5 + bump(d - day, 1.1) * 1.3);
+    }
+    block(1, 0, floor, 0.27, 3.06, 0.07, 0.07, 1, 0.25);
+    block(1, 0, floor, -0.27, 3.06, 0.07, 0.07, 1, 0.25);
+    for (let k = 0; k < 4; k++) {
+      const x = (k * 7 + 3 - (DAYS - 1) / 2) * 0.106, start = ((k * 7 + 3) / DAYS) * 4.4;
+      const f = (now - start) / 3.3, fly = Math.min(1, Math.max(0, f));
+      const waiting = f < 0 ? smooth(0, 0.35, now + (t < cycle ? 9 : 0)) : 0;
+      const y = floor + 0.44 + Math.pow(fly, 1.7) * 2.35 + (f < 0 ? 0 : 0.02);
+      const alpha = f < 0 ? waiting : 1 - smooth(0.8, 1, fly);
+      const thrust = f < 0 ? 0 : smooth(0, 0.08, fly);
+      block(1, x, floor + 0.1, 0, 0.42, 0.05, 0.5, 1, 0.25 + bump(f, 0.12) * 1.8);
+      at(1, x, y, 0, v);
+      capP.setXYZW(k, v.x, v.y, v.z, c.unit);
+      R[1].toArray(capQ.array, k * 4);
+      capK.setXY(k, alpha * c.alpha, 0.25 + thrust);
+      at(1, x, y - 0.24, 0, v);
+      at(1, x, Math.max(floor + 0.14, y - 0.3 - fly * 1.5), 0, w);
+      link(v, w, 0.15 * c.unit, c.alpha * alpha * thrust, 3, 0);
+    }
+  }
+
+  function servers(t: number) {
+    const now = t % 8;
+    for (let i = 0; i < SERVERS; i++) {
+      const col = i % 4, row = Math.floor(i / 4), k = IDLE.indexOf(i);
+      let on = 1, warn = 0;
+      if (k >= 0) {
+        const off = 1.5 + k * 0.55;
+        warn = smooth(off - 0.7, off - 0.45, now) * (1 - smooth(off, off + 0.3, now));
+        on = 1 - smooth(off, off + 0.5, now) * (1 - smooth(7.2, 7.9, now));
+      } else if (i === BORDERLINE) {
+        // Sometimes a fourth: the difference between 15 and 20 percent
+        warn = smooth(3.2, 3.5, now) * (1 - smooth(4, 4.2, now));
+        on = 1 - smooth(4, 4.4, now) * (1 - smooth(7.2, 7.9, now)) * 0.8;
+      }
+      const x = (col - 1.5) * 0.64, y = (2 - row) * 0.42 - 0.02, z = (on - 1) * 0.42;
+      const work = 0.5 + 0.5 * Math.sin(t * (1.6 + rand(i, 1) * 2) + rand(i, 2) * 6);
+      block(2, x, y, z, 0.6, 0.35, 0.78, 0.4 + 0.6 * on, on * (0.34 + work * 0.2) + warn * 0.7, -warn);
+      // Front panel: a long vent light that follows the load, and a small status light
+      block(2, x, y - 0.1, z + 0.4, 0.46, 0.022, 0.02, 0.08 + on * 0.92, on * (0.5 + work * 0.9) + warn, -warn);
+      block(2, x + 0.2, y + 0.07, z + 0.4, 0.05, 0.05, 0.02, 0.08 + on * 0.92, 1.4 * on + warn, -warn);
+    }
+  }
+
+  function outages(t: number) {
+    const c = cells[3], now = t % 8, front = -1.9 + 3.8 * smooth(1.3, 3.5, now), keep = 1 - smooth(7.2, 7.9, now);
+    WINDOWS.forEach((x, k) => {
+      const done = smooth(x - 0.1, x + 0.25, front) * keep, healed = k === HEALED;
+      const flick = 0.5 + 0.5 * Math.sin(t * 9 + k * 2.1);
+      block(3, x, 0, -0.16, 0.66, 1.5, 0.07, healed ? 1 - (1 - done) * 0.5 : 0.5 + done * 0.5, (1 - done) * (0.1 + flick * 0.2) + done * (healed ? 0.7 : 0.14), healed ? -1 + 2 * done : -1 + done);
+    });
+    uniforms.uSignal.value.set(front, keep, t, c.alpha);
+    [[-1.6, -0.8], [1.6, -0.8], [1.6, 0.8], [-1.6, 0.8]].forEach(([x, y], i) => at(3, x, y, 0.1, v).toArray(sigP.array, i * 3));
+  }
+
+  function update(f: ImpactFrame) {
+    cells = f.cells;
+    n = l = 0;
+    uniforms.uCore.value.copy(f.core);
+    uniforms.uUnit.value = cells[0].unit;
+    for (let k = 0; k < 4; k++) {
+      // Each object plays from its beginning whenever it comes into view
+      time[k] = f.reduced ? IMPACT.rest[k] : cells[k].seen ? time[k] + f.dt : 0;
+      const [rx, ry] = IMPACT.turn[k];
+      R[k].setFromEuler(e.set(rx + f.tiltX * 1.6, ry + f.tiltY * 1.8 + (f.reduced ? 0 : Math.sin(time[k] * 0.35) * 0.05), 0));
+    }
+    // From the core to each object: to the teams' hub, the track, the rack and the start of the signal
+    for (let k = 0; k < 4; k++) {
+      const [x, y, z] = f.connect.length && cells[k].y < f.core.y - cells[k].unit * 0.9 && Math.abs(cells[k].x - f.core.x) < cells[k].unit ? IMPACT.portTop[k] : IMPACT.port[k];
+      at(k, x, y, z, w);
+      v.copy(w).sub(f.core);
+      const d = v.length();
+      v.multiplyScalar(Math.min(1, f.coreRadius / d)).add(f.core);
+      link(v, w, 0.075 * cells[k].unit, f.connect[k] * cells[k].alpha, 0, f.reduced ? 0.95 : (time[k] * 0.4 + k * 0.23) % 1);
+    }
+    people(time[0]);
+    releases(time[1]);
+    servers(time[2]);
+    outages(time[3]);
+    for (let k = 0; k < 4; k++) {
+      const c = cells[k], u = c.unit;
+      m.compose(v.set(c.x, c.y - 1.42 * u, 0), flat, s.set(3.1 * u * c.alpha, 2.4 * u * c.alpha, 1));
+      shadows.setMatrixAt(k, m);
+    }
+    shadows.instanceMatrix.needsUpdate = true;
+    for (const a of [...geo.dynamic, beams.aA, beams.aB, beams.aK, dotP, dotK, capP, capQ, capK, sigP]) a.needsUpdate = true;
+  }
+
+  return {
+    root,
+    uniforms,
+    update,
+    shadow: shadows.material as THREE.MeshBasicMaterial,
+    blended: [beams.mesh, signal, dots],
+    dispose() {
+      shadows.dispose();
+      for (const o of order) {
+        o.geometry.dispose();
+        (o.material as THREE.Material).dispose();
+      }
+      body.dispose();
+    },
+  };
+}

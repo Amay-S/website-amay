@@ -12,12 +12,12 @@ const N = 80;
 const BEAMS = 9; // 4 release beams, 4 small-core glows, 1 validation scan line
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
-const smooth = (a: number, b: number, x: number) => {
+export const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-const bump = (x: number, width: number) => Math.exp(-(x * x) / (width * width));
-const rand = (i: number, k: number) => {
+export const bump = (x: number, width: number) => Math.exp(-(x * x) / (width * width));
+export const rand = (i: number, k: number) => {
   const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
@@ -65,7 +65,7 @@ const FLOOR = -1.55;
 const SHELL = 1.3;
 
 /** One prism whose top and bottom can be a rectangle or a triangle. */
-function prism() {
+export function prism(count: number) {
   const corner: number[] = [], layer: number[] = [], uv: number[] = [], index: number[] = [];
   const quad = (c: number[][], flat: number) => {
     const o = corner.length;
@@ -85,7 +85,28 @@ function prism() {
   g.setAttribute("aLayer", new THREE.Float32BufferAttribute(layer, 1));
   g.setAttribute("aFace", new THREE.Float32BufferAttribute(uv, 3));
   g.setIndex(index);
-  return g;
+  g.instanceCount = count;
+  const dyn = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(count * size), size).setUsage(THREE.DynamicDrawUsage);
+  // Position, rotation, size; triangle, small facet, opacity, heat; tone (1 = success, -1 = warning)
+  const aP = dyn(3), aQ = dyn(4), aS = dyn(3), aMix = dyn(4), aGreen = dyn(1);
+  Object.entries({ aP, aQ, aS, aMix, aGreen }).forEach(([k, a]) => g.setAttribute(k, a));
+  g.setAttribute("aTriA", new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4));
+  g.setAttribute("aTriB", new THREE.InstancedBufferAttribute(new Float32Array(count * 2), 2));
+  return { geometry: g, aP, aQ, aS, aMix, aGreen, dynamic: [aP, aQ, aS, aMix, aGreen] };
+}
+
+/** Soft lines of light between two points, all in one draw call. */
+export function beamMesh(count: number, uniforms: Record<string, THREE.IUniform>) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.instanceCount = count;
+  const dyn = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(count * size), size).setUsage(THREE.DynamicDrawUsage);
+  const aA = dyn(3), aB = dyn(3), aK = dyn(4); // ends; half width, strength, kind, phase
+  Object.entries({ aA, aB, aK }).forEach(([k, a]) => g.setAttribute(k, a));
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms, vertexShader: beamVertex, fragmentShader: beamFragment, transparent: true, depthWrite: false }));
+  mesh.frustumCulled = false;
+  return { mesh, aA, aB, aK };
 }
 
 export type StageFrame = {
@@ -111,33 +132,15 @@ export function createStages(coreGeo: THREE.BufferGeometry, shared: Record<strin
       slot[i] = k % 20;
     });
 
-  const geo = prism();
-  geo.instanceCount = N;
-  const dyn = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(N * size), size).setUsage(THREE.DynamicDrawUsage);
-  const aP = dyn(3), aQ = dyn(4), aS = dyn(3), aMix = dyn(4), aGreen = dyn(1);
-  geo.setAttribute("aP", aP);
-  geo.setAttribute("aQ", aQ);
-  geo.setAttribute("aS", aS);
-  geo.setAttribute("aMix", aMix);
-  geo.setAttribute("aGreen", aGreen);
+  const { geometry: geo, aP, aQ, aS, aMix, aGreen, dynamic } = prism(N);
   geo.setAttribute("aTriA", new THREE.InstancedBufferAttribute(new Float32Array(shell.flatMap((f) => f.tri.slice(0, 4))), 4));
   geo.setAttribute("aTriB", new THREE.InstancedBufferAttribute(new Float32Array(shell.flatMap((f) => f.tri.slice(4))), 2));
 
-  const uniforms = { ...shared, uGreen: { value: new THREE.Color() }, uEye: { value: new THREE.Vector3() }, uCore: { value: new THREE.Vector3() }, uStageTime: { value: 0 } };
+  const uniforms = { ...shared, uGreen: { value: new THREE.Color() }, uWarn: { value: new THREE.Color() }, uCore: { value: new THREE.Vector3() } };
   const pieces = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: pieceVertex, fragmentShader: pieceFragment, transparent: true }));
   pieces.frustumCulled = false;
 
-  const beamGeo = new THREE.InstancedBufferGeometry();
-  beamGeo.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-  beamGeo.setIndex([0, 1, 2, 0, 2, 3]);
-  beamGeo.instanceCount = BEAMS;
-  const bdyn = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(BEAMS * size), size).setUsage(THREE.DynamicDrawUsage);
-  const bA = bdyn(3), bB = bdyn(3), bK = bdyn(4);
-  beamGeo.setAttribute("aA", bA);
-  beamGeo.setAttribute("aB", bB);
-  beamGeo.setAttribute("aK", bK); // half width, strength, kind, phase
-  const beams = new THREE.Mesh(beamGeo, new THREE.ShaderMaterial({ uniforms, vertexShader: beamVertex, fragmentShader: beamFragment, transparent: true, depthWrite: false }));
-  beams.frustumCulled = false;
+  const { mesh: beams, aA: bA, aB: bB, aK: bK } = beamMesh(BEAMS, uniforms);
 
   const now = Array.from({ length: N }, pose), from = Array.from({ length: N }, pose), to = pose();
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), axis = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
@@ -259,7 +262,7 @@ export function createStages(coreGeo: THREE.BufferGeometry, shared: Record<strin
       aMix.setXYZW(i, o.tri, o.mini, o.alpha * f.open, o.heat);
       aGreen.setX(i, o.green);
     }
-    for (const a of [aP, aQ, aS, aMix, aGreen]) a.needsUpdate = true;
+    for (const a of dynamic) a.needsUpdate = true;
 
     const w4 = weight[4] * f.open * smooth(0.5, 1.3, stage === 4 ? t : 9);
     for (let k = 0; k < 4; k++) {
@@ -290,7 +293,7 @@ export function createStages(coreGeo: THREE.BufferGeometry, shared: Record<strin
     update,
     dispose() {
       geo.dispose();
-      beamGeo.dispose();
+      beams.geometry.dispose();
       (pieces.material as THREE.Material).dispose();
       (beams.material as THREE.Material).dispose();
     },

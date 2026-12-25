@@ -9,7 +9,7 @@ import { Container, Eyebrow } from "./ui";
  */
 export default function HowIShip() {
   return (
-    <section id="how-i-ship" aria-labelledby="how-i-ship-title" className="relative py-16 sm:py-20 lg:py-24">
+    <section id="how-i-ship" aria-labelledby="how-i-ship-title" className="relative py-16 sm:py-20 lg:pb-10 lg:pt-24">
       <Container className="grid grid-cols-1 short:grid-cols-12 short:gap-x-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-6">
         <header id="how-i-ship-heading" data-reveal className="short:col-span-7 lg:col-span-6">
           <Eyebrow>How I ship</Eyebrow>

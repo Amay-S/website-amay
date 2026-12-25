@@ -1,6 +1,7 @@
 /**
  * Captures the hero's opening frame for the instant still (public/hero/*.webp), and the
- * six "How I ship" stages shown when WebGL is unavailable (public/ship/*.webp).
+ * six "How I ship" stages and four impact objects shown when WebGL is unavailable
+ * (public/ship/*.webp, public/impact/*.webp).
  * Run after any change to how the 3D looks, with `npm run dev` running:
  *
  *   npx --yes -p playwright -p sharp node scripts/stills.mjs
@@ -73,7 +74,29 @@ const captureStages = async (theme) => {
   }
   await page.context().close();
 };
-const only = process.argv[3]; // "hero" or "ship" to do just one set
-if (only !== "ship") await Promise.all(["dark", "light"].map(capture));
-if (only !== "hero") await Promise.all(["dark", "light"].map(captureStages));
+/** "Impact in numbers": each object on its own, 3.6 x 3.4 units. */
+const captureImpact = async (theme) => {
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: "reduce" })).newPage();
+  await page.goto(url);
+  await page.waitForFunction(() => window.__still);
+  for (let i = 0; i < 4; i++) {
+    await page.evaluate((k) => document.querySelectorAll('[data-impact="object"]')[k].scrollIntoView({ block: "center", behavior: "instant" }), i);
+    await page.waitForTimeout(700);
+    const s = await page.evaluate((k) => {
+      const r = document.querySelectorAll('[data-impact="object"]')[k].getBoundingClientRect();
+      return { u: Math.min(r.width / 3.35, r.height / 3.2), x: r.left + r.width / 2 + innerWidth / 2, y: r.top + r.height / 2 + innerHeight / 2, ratio: document.querySelector("canvas").width / (innerWidth * 2), data: window.__still() };
+    }, i);
+    const k = s.u * s.ratio;
+    const info = await sharp(Buffer.from(s.data.split(",")[1], "base64"))
+      .extract({ left: Math.round(s.x * s.ratio - 1.8 * k), top: Math.round(s.y * s.ratio - 1.7 * k), width: Math.round(3.6 * k), height: Math.round(3.4 * k) })
+      .webp({ quality: 78, effort: 6 })
+      .toFile(`public/impact/${i + 1}-${theme}.webp`);
+    console.log(`public/impact/${i + 1}-${theme}.webp`, info.width, info.height, Math.round(info.size / 1024) + " KB");
+  }
+  await page.context().close();
+};
+const only = process.argv[3]; // "hero", "ship" or "impact" to do just one set
+if (!only || only === "hero") await Promise.all(["dark", "light"].map(capture));
+if (!only || only === "ship") await Promise.all(["dark", "light"].map(captureStages));
+if (!only || only === "impact") await Promise.all(["dark", "light"].map(captureImpact));
 await browser.close();

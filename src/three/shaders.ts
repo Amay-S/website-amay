@@ -334,7 +334,7 @@ void main() {
 }
 `;
 export const pieceFragment = /* glsl */ `
-uniform vec3 uA, uB, uBg, uGreen, uCore, uColA, uColB;
+uniform vec3 uA, uB, uBg, uGreen, uWarn, uCore, uColA, uColB;
 uniform float uLight, uI, uUnit, uVis;
 varying vec3 vW, vFace;
 varying vec4 vMix;
@@ -356,7 +356,7 @@ void main() {
   float line = 1.0 - smoothstep(1.2, 3.0, px), soft = exp(-px * 0.09);
 
   vec3 cool = mix(uColA, uColB, clamp(0.3 + vMix.w * 0.55, 0.0, 1.0));
-  vec3 tint = mix(cool, uGreen, vGreen);
+  vec3 tint = mix(mix(cool, uGreen, max(vGreen, 0.0)), uWarn, max(-vGreen, 0.0));
   vec3 toCore = uCore - vW;
   float near = uI / (1.0 + dot(toCore, toCore) / (uUnit * uUnit) * 0.55);
   float through = 0.35 + 0.65 * abs(dot(n, normalize(toCore)));
@@ -365,7 +365,7 @@ void main() {
   vec3 dark = uBg * 0.75 + tint * (0.055 + 0.5 * near * through * 0.45 + vMix.w * 0.16) + refl * (fresnel + 0.13)
             + tint * (line * (0.55 + vMix.w * 1.25) + soft * (0.06 + vMix.w * 0.22));
   dark = dark / (1.0 + max(max(dark.r, dark.g), dark.b) * 0.16);
-  vec3 pale = mix(vec3(0.84, 0.92, 1.0), tint, 0.2 + vMix.w * 0.42 + near * 0.08 + vGreen * 0.25) * (0.72 + 0.32 * max(0.0, dot(n, normalize(vec3(-0.3, 0.75, 0.6))))) + (refl - 0.6) * 0.1;
+  vec3 pale = mix(vec3(0.84, 0.92, 1.0), tint, 0.2 + vMix.w * 0.42 + near * 0.08 + abs(vGreen) * 0.25) * (0.72 + 0.32 * max(0.0, dot(n, normalize(vec3(-0.3, 0.75, 0.6))))) + (refl - 0.6) * 0.1;
   pale = mix(pale, tint * 0.9, line * (0.7 + vMix.w * 0.3));
   // Facets stay see-through, so the light inside the core shows between and behind them
   float body = mix(0.9, mix(0.4, 0.5, uLight) + fresnel * 0.4, vMix.x);
@@ -414,6 +414,10 @@ void main() {
   } else if (vK.z < 1.5) {
     a = exp(-r * r * 26.0) * 0.85 + exp(-r * r * 5.5) * 0.3;
     c = mix(mix(uA, uColB, exp(-r * r * 6.0)), vec3(1.0), exp(-r * r * 60.0) * (1.0 - uLight));
+  } else if (vK.z > 2.5) {
+    float s = min(1.0, along / max(vAspect, 1e-3));                // capsule trail, brightest at the capsule
+    a = (exp(-r * r * 30.0) * 0.9 + exp(-r * r * 6.0) * 0.35) * pow(1.0 - s, 1.6);
+    c = mix(uColB, vec3(1.0), pow(1.0 - s, 6.0) * 0.6 * (1.0 - uLight));
   } else {
     float ends = smoothstep(0.0, 0.18, vAt.x / vAspect) * smoothstep(1.0, 0.82, vAt.x / vAspect);
     float trail = vAt.y > 0.0 ? exp(-vAt.y * 3.2) * 0.32 : 0.0;     // light left behind, above the line
@@ -423,6 +427,116 @@ void main() {
   a *= end * vK.y * uVis * mix(1.0, 0.75, uLight);
   if (a < 0.003) discard;
   gl_FragColor = vec4(c, min(a, 1.0));
+  #include <colorspace_fragment>
+}
+`;
+
+/** Team members in "Impact in numbers": the hero's node spheres, placed directly. Uses nodesFragment. */
+export const dotsVertex = /* glsl */ `
+uniform float uPx;
+uniform vec3 uNodeA, uNodeB;
+attribute vec4 aK;       // radius, brightness, opacity, colour
+varying vec3 vColor;
+varying float vAlpha;
+varying float vBright;
+void main() {
+  vec4 mv = viewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = aK.x * 8.0 * uPx / -mv.z;
+  vColor = mix(uNodeA, uNodeB, aK.w);
+  vBright = aK.y;
+  vAlpha = aK.z;
+}
+`;
+
+/** Release capsules: a smoked glass body with a lit band and thrust at its base. */
+export const capsuleVertex = /* glsl */ `
+attribute vec4 aP, aQ;
+attribute vec2 aK;
+varying vec3 vN, vW;
+varying float vY;
+varying vec2 vK;
+vec3 turn(vec3 p) { return p + 2.0 * cross(aQ.xyz, cross(aQ.xyz, p) + aQ.w * p); }
+void main() {
+  vN = turn(normal);
+  vW = turn(position) * aP.w + aP.xyz;
+  vY = position.y;
+  vK = aK;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+}
+`;
+export const capsuleFragment = /* glsl */ `
+uniform vec3 uA, uB, uBg, uColA, uColB;
+uniform float uLight;
+varying vec3 vN, vW;
+varying float vY;
+varying vec2 vK;
+${STUDIO}
+void main() {
+  if (vK.x < 0.01) discard;
+  vec3 n = normalize(vN), v = normalize(vW - cameraPosition);
+  float facing = max(0.0, -dot(n, v)), fresnel = 0.05 + 0.95 * pow(1.0 - facing, 4.0);
+  vec3 refl = studioWorld(reflect(v, n));
+  float band = smoothstep(0.075, 0.06, abs(vY - 0.05)), seam = smoothstep(0.016, 0.006, abs(abs(vY - 0.05) - 0.095));
+  float base = smoothstep(-0.12, -0.29, vY) * vK.y;
+  vec3 light = mix(uColB, vec3(1.0), 0.55 * facing * (1.0 - uLight));
+  vec3 dark = uBg * 0.8 + uColA * (0.16 + 0.24 * facing) + refl * (fresnel + 0.16) + light * (band * (0.55 + 0.6 * vK.y) + seam * 0.35 + base * 0.9);
+  dark = dark / (1.0 + max(max(dark.r, dark.g), dark.b) * 0.16);
+  float key = max(0.0, dot(n, normalize(vec3(-0.35, 0.65, 0.65))));
+  vec3 pale = mix(vec3(0.80, 0.89, 1.0), uColA, 0.18 + 0.3 * (1.0 - facing)) * (0.7 + 0.4 * key) + (refl - 0.6) * 0.14;
+  pale = mix(pale, uColB, clamp(band * 0.8 + seam * 0.6 + base * 0.7, 0.0, 1.0));
+  float edge = smoothstep(0.0, max(fwidth(facing), 1e-3) * 1.2, facing);
+  gl_FragColor = vec4(mix(dark, clamp(pale, 0.0, 1.0), uLight), vK.x * mix(0.35, 1.0, edge));
+  #include <colorspace_fragment>
+}
+`;
+
+/** The signal: jagged and broken in four places, then steady, with one break gone for good. */
+export const signalVertex = /* glsl */ `
+attribute vec2 aAt;
+varying vec2 vAt;
+void main() {
+  vAt = aAt;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+}
+`;
+export const signalFragment = /* glsl */ `
+uniform vec3 uColA, uColB, uGreen, uWarn;
+uniform vec4 uSignal;    // repaired up to x, strength, time, opacity
+uniform float uLight;
+varying vec2 vAt;
+float hash(float n) { return fract(sin(n * 91.7) * 43758.5453); }
+float jag(float x) { float i = floor(x), f = x - i; return mix(hash(i), hash(i + 1.0), f) * 2.0 - 1.0; }
+float fixedAt(float x) { return (1.0 - smoothstep(uSignal.x - 0.12, uSignal.x + 0.05, x)) * uSignal.y; }
+float wave(float x) {
+  float k = fixedAt(x);
+  float rough = jag(x * 13.0 + floor(uSignal.z * 7.0) * 17.0) * 0.3 + jag(x * 5.0 + floor(uSignal.z * 4.0) * 7.0) * 0.16;
+  float calm = sin(x * 8.5 - uSignal.z * 2.6) * 0.075;
+  return mix(rough, calm, k);
+}
+void main() {
+  float x = vAt.x, y = vAt.y, e = 0.004;
+  float f = wave(x), slope = (wave(x + e) - wave(x - e)) / (2.0 * e);
+  float d = abs(y - f) / sqrt(1.0 + min(slope * slope, 60.0));
+  float k = fixedAt(x);
+
+  // One gap per window. The third closes when the repair reaches it; the others stay as they were.
+  float gap = 0.0, near = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float c = -1.11 + float(i) * 0.74, w = i == 2 ? 0.13 * (1.0 - fixedAt(c + 0.1)) : 0.13;
+    gap = max(gap, w < 0.005 ? 0.0 : 1.0 - smoothstep(w - 0.012, w, abs(x - c)));
+    near = max(near, (i == 2 ? 1.0 - fixedAt(c + 0.1) : 1.0) * exp(-pow((abs(x - c) - w) * 14.0, 2.0)));
+  }
+  float healed = fixedAt(0.47) * (1.0 - smoothstep(0.2, 0.42, abs(x - 0.37)));
+  vec3 c = mix(mix(uColA, uColB, 0.35 + 0.65 * k), uGreen, healed);
+  c = mix(c, uWarn, near * 0.9);
+  float px = max(fwidth(vAt.y), 1e-4);
+  float line = 1.0 - smoothstep(0.013, 0.013 + px * 1.6, d), glow = exp(-d * 17.0) * 0.42 + exp(-d * 60.0) * 0.4;
+  float front = exp(-pow((x - uSignal.x) * 9.0, 2.0)) * uSignal.y * step(abs(uSignal.x), 1.6);
+  float a = (line + glow * (0.75 + front * 1.5)) * (1.0 - gap) + front * exp(-abs(y) * 4.0) * 0.4;
+  a *= smoothstep(1.6, 1.5, abs(x)) * uSignal.w * mix(1.0, 0.9, uLight);
+  if (a < 0.003) discard;
+  gl_FragColor = vec4(mix(c, vec3(1.0), line * 0.45 * (1.0 - uLight) * (1.0 - near)), min(a, 1.0));
   #include <colorspace_fragment>
 }
 `;
