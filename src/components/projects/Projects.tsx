@@ -7,6 +7,7 @@ import AnswerDesk from "./AnswerDesk";
 import CampaignDesk from "./CampaignDesk";
 import CaseStudy from "./CaseStudy";
 import ForecastDesk from "./ForecastDesk";
+import PipelineDesk from "./PipelineDesk";
 import ScanDesk from "./ScanDesk";
 import Selector from "./Selector";
 import SprintBoard from "./SprintBoard";
@@ -21,6 +22,7 @@ const DEMOS: Record<string, ComponentType> = {
   "medical-doc-analyzer": ScanDesk,
   "compliance-chatbot": AnswerDesk,
   "obesity-projection": ForecastDesk,
+  "etl-pipeline": PipelineDesk,
 };
 
 /** A 3D selector and one open case study. All seven are in the page's HTML; the closed ones are hidden. */

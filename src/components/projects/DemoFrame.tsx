@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from "react";
 import { cx } from "../ui";
 
 export const demoButton =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors duration-200 disabled:cursor-default disabled:opacity-45";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors duration-200 disabled:cursor-default disabled:opacity-45 aria-disabled:cursor-default aria-disabled:opacity-45";
 export const demoButtonPlain = cx(demoButton, "border-border-strong bg-surface text-fg enabled:hover:border-fg-subtle enabled:hover:bg-surface-2");
 export const demoButtonMain = cx(demoButton, "border-fg bg-fg text-bg enabled:hover:opacity-90");
 
@@ -17,7 +17,7 @@ export function Choice<T extends string | number>({ legend, name, options, value
           <label
             key={o.value}
             className={cx(
-              "relative inline-flex min-h-11 cursor-pointer items-center rounded-xl border px-3.5 text-sm font-medium transition-colors duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+              "relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border px-3.5 text-sm font-medium transition-colors duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
               value === o.value ? "border-accent bg-accent-soft text-fg" : "border-border-strong bg-surface/70 text-fg-muted hover:text-fg",
             )}
           >
