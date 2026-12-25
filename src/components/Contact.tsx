@@ -3,6 +3,7 @@
 import { ArrowUpRight, Check, Copy, FileText, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { hero } from "@/lib/site";
+import LaunchPad from "./LaunchPad";
 import { Console, Container, Eyebrow, ExternalLink, GitHubIcon, LinkedInIcon, Signal, btnPrimary, cx, sectionIndex } from "./ui";
 
 /** Live local time in Phoenix (MST, no daylight saving). Client-only to avoid hydration mismatch. */
@@ -19,7 +20,7 @@ function useLocalTime() {
 }
 
 const rowAction =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 label text-fg-muted transition-colors hover:border-[rgb(var(--accent-solid-rgb)/0.5)] hover:text-fg";
+  "inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 label text-fg-muted transition-colors hover:border-[rgb(var(--accent-solid-rgb)/0.5)] hover:text-fg";
 
 export default function Contact() {
   const [copied, setCopied] = useState(false);
@@ -47,7 +48,7 @@ export default function Contact() {
         <div className="bg-aurora absolute inset-0 opacity-80 [mask-image:linear-gradient(to_bottom,transparent,#000_30%,#000_70%,transparent)]" />
       </div>
       <Container>
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-x-14 lg:gap-y-8">
           <div data-reveal className="min-w-0 lg:col-span-5">
             <Eyebrow index={sectionIndex("contact")}>Contact</Eyebrow>
             <h2 id="contact-title" className="mt-4 font-display text-h1 font-semibold tracking-tight text-fg">
@@ -62,13 +63,18 @@ export default function Contact() {
             </a>
           </div>
 
-          <div data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties} className="min-w-0 lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
+            <LaunchPad />
+          </div>
+
+          <div data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties} className="min-w-0 lg:col-span-12">
             <Console
               title="Contact · channels"
               meta={<Signal tone="success">{time ? `Phoenix · ${time} MST` : "Phoenix, AZ"}</Signal>}
             >
+              <div className="lg:grid lg:grid-cols-[1fr_1.7fr]">
               {/* Primary channel: email */}
-              <div className="border-b border-border p-5 sm:p-6">
+              <div className="border-b border-border p-5 sm:p-6 lg:border-b-0 lg:border-r">
                 <div className="flex items-center justify-between gap-3">
                   <p className="flex items-center gap-2 label text-fg-subtle">
                     <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
@@ -95,19 +101,19 @@ export default function Contact() {
               </div>
 
               {/* Other channels */}
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-border lg:grid lg:grid-cols-3 lg:divide-x lg:divide-y-0">
                 {channels.map((c) => (
                   <li key={c.key}>
                     <ExternalLink
                       href={c.href}
-                      className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2 sm:px-6"
+                      className="group flex h-full items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2 sm:px-6 lg:flex-col lg:items-start lg:justify-between lg:py-6"
                     >
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-fg-muted transition-colors group-hover:border-[rgb(var(--accent-solid-rgb)/0.5)] group-hover:text-accent">
                         {c.icon}
                       </span>
-                      <span className="min-w-0 flex-1">
+                      <span className="min-w-0 flex-1 lg:w-full lg:flex-none">
                         <span className="block label text-fg-subtle">{c.label}</span>
-                        <span className="mt-0.5 block truncate text-sm font-medium text-fg">{c.value}</span>
+                        <span className="mt-0.5 block text-sm [overflow-wrap:anywhere] font-medium text-fg">{c.value}</span>
                       </span>
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-subtle transition-colors group-hover:text-accent">
                         {c.action}
@@ -117,6 +123,7 @@ export default function Contact() {
                   </li>
                 ))}
               </ul>
+              </div>
             </Console>
           </div>
         </div>

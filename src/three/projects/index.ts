@@ -9,6 +9,7 @@ export const DEMOS: Record<string, () => Promise<Create>> = {
   experience: () => import("./career").then((m) => m.createCareer),
   skills: () => import("./skills").then((m) => m.createSkills),
   credentials: () => import("./honours").then((m) => m.createHonours),
+  contact: () => import("./launch").then((m) => m.createLaunch),
   "pmo-tracker": () => import("./pmo").then((m) => m.createPmo),
   "campaign-studio": () => import("./campaign").then((m) => m.createCampaign),
   "medical-doc-analyzer": () => import("./medical").then((m) => m.createMedical),
