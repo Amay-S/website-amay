@@ -27,10 +27,13 @@ export default function Navbar() {
   useEffect(() => {
     const els = NAV_ITEMS.map((n) => document.getElementById(n.id)).filter(Boolean) as HTMLElement[];
     if (!els.length) return;
+    // Everything in the band right now; the lowest one wins, and a section that leaves gives way
+    const seen = new Set<string>();
     const io = new IntersectionObserver(
       (entries) => {
-        const vis = entries.filter((e) => e.isIntersecting);
-        if (vis.length) setActive(vis.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0].target.id);
+        entries.forEach((e) => (e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id)));
+        const last = NAV_ITEMS.findLast((n) => seen.has(n.id));
+        if (last) setActive(last.id);
       },
       { rootMargin: "-35% 0px -55% 0px" },
     );

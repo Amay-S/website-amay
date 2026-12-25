@@ -57,7 +57,7 @@ type Props = {
 
 /** The frame every interactive project shares: labels, main area, outcome with status and Reset, help. */
 export default function DemoFrame({ draft: isDraft, note, controls, areaRef, signalRef, areaLabel, areaClass, areaProps, signalFallback, children, status, detail, tone, actions, onReset, help, helpId, said }: Props) {
-  const draft = isDraft && process.env.NODE_ENV === "development";
+  const draft = process.env.NODE_ENV === "development" && isDraft;
   return (
     <div className={cx("grid gap-x-8 gap-y-3 short:grid-cols-[minmax(0,1fr)_12rem] lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-12", draft && "outline-1 outline-offset-8 outline-dashed outline-warning")}>
       {draft && <p className="label text-warning short:col-span-2 lg:col-span-2">Draft text for approval (this note shows on the development server only)</p>}
