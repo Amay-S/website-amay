@@ -28,4 +28,4 @@ To check a build locally:
 npx tsc --noEmit && npm run lint && npm run build   # output in out/
 ```
 
-The build also generates `sitemap.xml`, `robots.txt`, `opengraph-image.png` (source: `scripts/og-image.tsx`), `404.html`, and `.htaccess` (404 page and cache headers: HTML `no-cache`, hashed JS/CSS cached for a year).
+The build also generates `sitemap.xml`, `robots.txt`, `opengraph-image.png` (source: `scripts/og-image.mjs`), `404.html`, and `.htaccess` (404 page and cache headers: HTML `no-cache`, hashed JS/CSS cached for a year).
