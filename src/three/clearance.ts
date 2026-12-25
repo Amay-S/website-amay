@@ -70,8 +70,11 @@ export function createClearance() {
         if (a.bottom < y - best || a.top > y + best) continue;
         for (const el of d.labels) {
           if (!el || (!moving && el.style.visibility === "hidden") || el.classList.contains("invisible")) continue;
-          const q = el.getBoundingClientRect();
-          if (q.width) best = Math.min(best, gapTo(x, y, { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }));
+          // The words of a label may hang outside its box
+          for (const part of [el, el.firstElementChild]) {
+            const q = part?.getBoundingClientRect();
+            if (q?.width) best = Math.min(best, gapTo(x, y, { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }));
+          }
         }
       }
       return best - radius;

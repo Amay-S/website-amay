@@ -392,16 +392,6 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     w.ribbons.forEach((o) => (o.visible = fold < 0.995));
     stages.pieces.visible = stages.beams.visible = open > 0.001;
 
-    // The core never covers text, badges, panels or buttons: gone before it touches one, back once there is room.
-    // On the way it needs a wide berth; at its dock, where the layout keeps a gap, a narrow one
-    const wide = 5 + 19 * Math.max(flight, Math.sin(travel * Math.PI), Math.sin(onward * Math.PI));
-    const room = smooth(0, wide, clearance.around(cx, cy, ((radius * unit * H) / worldH) * Math.max(1, c.size) * 1.03, wide, flight > 0.03));
-    c.vis = reduced || room < c.vis || t < 0.5 ? room : c.vis + (room - c.vis) * (1 - Math.exp(-dt * 6));
-    const vis = c.vis;
-    u.uVis.value = vis;
-    w.shadow.visible = vis > 0.01;
-    (w.shadow.material as THREE.MeshBasicMaterial).opacity = pal.shadowOpacity * vis;
-
     // Opaque from its first frame: the matching still on top does the crossfade
     onDraw();
 
@@ -420,11 +410,22 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
       own.root.visible = !!el && (near(el.area) || near(el.signal));
       if (!own.root.visible) continue;
       const k = docked.find((x) => x.place === place)?.k ?? 0;
-      own.update({ dt, reduced, el: el!, W, H, k: worldH / H, mobile, tiltX: c.tiltX, tiltY: c.tiltY, core: g.position, coreRadius: radius * unit, docked: k, seen: vis });
+      own.update({ dt, reduced, el: el!, W, H, k: worldH / H, mobile, tiltX: c.tiltX, tiltY: c.tiltY, core: g.position, coreRadius: radius * unit, docked: k, seen: c.vis });
       at += k;
       progress += own.progress * k;
       done += own.ready * k;
     }
+    // The core never covers text, badges, panels or buttons: gone before it touches one, back once there is room.
+    // On the way it needs a wide berth; at its dock, where the layout keeps a gap, a narrow one.
+    // Measured last, when the scenes have put their labels in place for this frame.
+    const wide = 5 + 19 * Math.max(flight, Math.sin(travel * Math.PI), Math.sin(onward * Math.PI));
+    const room = smooth(0, wide, clearance.around(cx, cy, ((radius * unit * H) / worldH) * Math.max(1, c.size) * 1.03, wide, flight > 0.03));
+    c.vis = reduced || room < c.vis || t < 0.5 ? room : c.vis + (room - c.vis) * (1 - Math.exp(-dt * 6));
+    const vis = c.vis;
+    u.uVis.value = vis;
+    w.shadow.visible = vis > 0.01;
+    (w.shadow.material as THREE.MeshBasicMaterial).opacity = pal.shadowOpacity * vis;
+
     if (done > 0.5 && !c.ready && !reduced) c.pulseAt = t; // one ring of light at an end state
     c.ready = done > 0.5;
 
