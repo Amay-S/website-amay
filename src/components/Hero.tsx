@@ -1,106 +1,68 @@
 import Link from "next/link";
 import { ArrowRight, FileText, MapPin } from "lucide-react";
 import { hero } from "@/lib/site";
-import DeliveryConsole from "./DeliveryConsole";
+import HeroStage from "./HeroStage";
 import { Container, ExternalLink, GitHubIcon, LinkedInIcon, btnPrimary, btnSecondary } from "./ui";
 
+/**
+ * Hero / Discover. Text is plain server-rendered HTML, visible immediately
+ * (no reveal animation, so it is the fastest paint). The 3D delivery network
+ * composes itself against <HeroStage> and fades out behind this text.
+ */
 export default function Hero() {
-  const featured = hero.highlights.filter((h) => h.featured);
-
   return (
-    <section id="top" aria-label="Introduction" className="relative isolate pt-28 pb-4 sm:pt-36 sm:pb-8">
-      {/* Background: fading grid + soft aurora */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="bg-aurora absolute inset-x-0 top-0 h-[44rem]" />
-        <div className="bg-grid absolute inset-x-0 top-0 h-[44rem]" />
-      </div>
+    <section id="top" aria-label="Introduction" className="relative pt-24 sm:pt-28 short:pt-20 lg:flex lg:min-h-[100svh] lg:items-center lg:pt-16">
+      <Container className="grid items-center gap-2 short:grid-cols-12 lg:grid-cols-12 lg:gap-6">
+        <div id="hero-text" className="relative flex min-w-0 flex-col items-start short:col-span-7 lg:col-span-5 lg:py-24 lg:short:py-4">
+          <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface/80 px-3 py-1.5 text-xs font-medium text-fg-muted shadow-sm backdrop-blur">
+            <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
+            <span className="truncate">
+              {hero.currentRole.title} at <span className="text-fg">{hero.currentRole.company}</span>
+            </span>
+          </p>
 
-      <Container>
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10 xl:gap-16">
-          <div className="min-w-0 lg:col-span-7">
-            <p
-              data-reveal
-              className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-fg-muted shadow-sm"
-            >
-              <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
-              <span className="truncate">
-                {hero.currentRole.title} at <span className="text-fg">{hero.currentRole.company}</span>
-              </span>
-            </p>
+          <h1 className="mt-6 font-display text-display font-semibold text-fg short:mt-3 short:text-[2.5rem]">{hero.name}</h1>
 
-            <h1 data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties} className="mt-6 font-display text-display font-semibold text-fg">
-              {hero.name}
-            </h1>
+          <p className="mt-5 max-w-[24ch] short:mt-2 short:text-xl font-display text-[clamp(1.35rem,1.05rem+1.2vw,2rem)] font-medium leading-snug tracking-tight text-fg">
+            I turn product vision into reliable, shipped <span className="text-gradient">AI and FinOps software.</span>
+          </p>
 
-            <p
-              data-reveal
-              style={{ "--reveal-i": 2 } as React.CSSProperties}
-              className="mt-5 max-w-[34ch] font-display text-[clamp(1.35rem,1.05rem+1.2vw,2rem)] font-medium leading-snug tracking-tight text-fg"
-            >
-              I turn product vision into reliable, shipped{" "}
-              <span className="text-gradient">AI and FinOps software.</span>
-            </p>
+          <p className="mt-5 max-w-[52ch] text-lead text-fg-muted short:order-last">{hero.intro}</p>
 
-            <p data-reveal style={{ "--reveal-i": 3 } as React.CSSProperties} className="mt-5 max-w-[60ch] text-lead text-fg-muted">
-              {hero.intro}
-            </p>
-
-            <div data-reveal style={{ "--reveal-i": 4 } as React.CSSProperties} className="mt-8 flex flex-wrap gap-3">
-              <Link href="/#contact" className={btnPrimary}>
-                Get in touch
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-              <a href={hero.resumePath} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
-                <FileText className="h-4 w-4" aria-hidden />
-                View resume
-              </a>
-            </div>
-
-            <ul
-              data-reveal
-              style={{ "--reveal-i": 5 } as React.CSSProperties}
-              className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-fg-muted"
-            >
-              <li className="flex items-center gap-1.5">
-                <MapPin className="h-4 w-4" aria-hidden />
-                {hero.location.replace(", USA", "")}
-              </li>
-              <li>
-                <ExternalLink href={hero.linkedin} className="flex items-center gap-1.5 transition-colors hover:text-fg">
-                  <LinkedInIcon />
-                  LinkedIn
-                </ExternalLink>
-              </li>
-              <li>
-                <ExternalLink href={hero.github} className="flex items-center gap-1.5 transition-colors hover:text-fg">
-                  <GitHubIcon />
-                  GitHub
-                </ExternalLink>
-              </li>
-            </ul>
+          <div className="mt-8 flex flex-wrap gap-3 short:mt-4">
+            <Link href="/#contact" className={btnPrimary}>
+              Get in touch
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+            <a href={hero.resumePath} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
+              <FileText className="h-4 w-4" aria-hidden />
+              View resume
+            </a>
           </div>
 
-          <div data-reveal style={{ "--reveal-i": 2 } as React.CSSProperties} className="min-w-0 lg:col-span-5">
-            <DeliveryConsole />
-          </div>
+          <ul className="mt-8 flex flex-wrap items-center gap-x-5 short:mt-3 gap-y-2 text-sm text-fg-muted">
+            <li className="flex items-center gap-1.5">
+              <MapPin className="h-4 w-4" aria-hidden />
+              {hero.location.replace(", USA", "")}
+            </li>
+            <li>
+              <ExternalLink href={hero.linkedin} className="flex min-h-11 items-center gap-1.5 transition-colors hover:text-fg">
+                <LinkedInIcon />
+                LinkedIn
+              </ExternalLink>
+            </li>
+            <li>
+              <ExternalLink href={hero.github} className="flex min-h-11 items-center gap-1.5 transition-colors hover:text-fg">
+                <GitHubIcon />
+                GitHub
+              </ExternalLink>
+            </li>
+          </ul>
         </div>
 
-        {/* Proof row */}
-        <dl data-reveal className="mt-16 grid grid-cols-2 gap-3 sm:mt-20 sm:gap-4 lg:grid-cols-4">
-          {featured.map((h) => (
-            <div
-              key={h.label}
-              className="kpi-pop relative flex flex-col overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6"
-            >
-              <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-solid/60 to-transparent" />
-              <dt className="label min-h-[2.4em] text-fg-subtle lg:min-h-0">{h.label}</dt>
-              <dd className="mt-3 font-display text-[clamp(1.75rem,1.4rem+1.2vw,2.5rem)] font-semibold leading-none tracking-tight text-gradient">
-                {h.value}
-              </dd>
-              <dd className="mt-2.5 text-xs font-medium text-success">{h.description}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="h-[min(62svh,480px)] min-w-0 sm:h-[min(66svh,600px)] short:col-span-5 short:h-[80svh] short:self-start lg:col-span-7 lg:h-[min(84svh,780px)]">
+          <HeroStage />
+        </div>
       </Container>
     </section>
   );

@@ -253,62 +253,50 @@
   "projects": [
     {
       "id": "pmo-tracker",
-      "title": "PMO Tracker: Delivery Analytics and AI Assistant for Azure DevOps",
+      "title": "PMO Tracker: Delivery analytics and AI assistant",
       "shortTitle": "PMO Tracker",
       "subtitle": "Delivery analytics & AI assistant",
       "dates": "Oct 2026",
       "association": "Finomics",
+      "role": "Product owner and builder: defined the requirements, designed the experience and built the app end to end.",
       "bullets": [
-        "Designed and built Finomics Tracker end to end: a web app that turns Azure DevOps data into one live view of delivery for the whole engineering team, replacing sprint reports we used to put together by hand.",
-        "Sprint reports, velocity trends, forecasting, board and epic/Gantt roadmap views, with epic priorities the team sets in the app.",
-        "Delivery Insights: DORA metrics, cycle time, scope change, PR review health, bug insights, and a story trace from creation through pull requests and builds to release.",
-        "Release readiness checks for each change request (unfinished work, unmerged PRs, failed builds), plus AI-written release notes exported to Word, generated in the background with in-app notifications.",
-        "Repository analytics: commits, branches, pull requests and pushes per repo.",
-        "An AI assistant that answers questions about sprints, epics, repos and PRs, and can propose changes to work items for review.",
-        "Slack digests, data-quality checks with one-click fixes, and Excel/PDF exports.",
-        "Microsoft Entra SSO with admin and member roles, an audit log, and admin pages for holidays and people."
+        "Designed and built an internal web app that gives engineering and leadership one live view of delivery, replacing sprint reports that were put together by hand.",
+        "Sprint reporting, velocity trends, forecasting and roadmap views in one place.",
+        "Delivery insights covering flow, quality and release readiness.",
+        "An AI assistant that answers questions about delivery status.",
+        "Role-based access and admin controls."
       ],
-      "result": "One source of truth for sprint, release and quality data, used by engineering and leadership in sprint reviews and release planning.",
+      "result": "One source of truth for sprint, release and quality data, used by engineering and leadership in sprint reviews and release planning, saving 8+ hours a week.",
       "tags": [
-        "React (Vite)",
-        "Node.js/Express",
-        "SQLite",
-        "Azure DevOps REST APIs",
-        "Google Gemini",
-        "AWS ECS",
-        "Amazon S3",
-        "CI/CD",
-        "Microsoft Entra ID"
+        "React",
+        "Node.js",
+        "AWS",
+        "AI/LLM",
+        "CI/CD"
       ]
     },
     {
       "id": "campaign-studio",
-      "title": "Campaign Studio: Email Campaign Platform for Newsletters and Targeted Announcements",
+      "title": "Campaign Studio: Email campaign platform",
       "shortTitle": "Campaign Studio",
       "subtitle": "Email campaign platform",
       "dates": "Sep 2026",
       "association": "Finomics",
+      "role": "Owner end to end: requirements, architecture, send safeguards and testing.",
       "bullets": [
-        "Designed and built Campaign Studio: a web app for composing and sending newsletters and targeted announcements to partners, prospects and clients, with no engineering changes needed per send.",
-        "Newsletter Builder with content blocks (text, images, CTAs, feature grids, dividers, attachments), light and dark email themes, desktop and mobile preview, and saved drafts; plus a Mail Sender for one-off announcements, with personalized greetings for each recipient.",
-        "Targeted sending: send to individual addresses, saved groups, or a mix of both, with per-send exclusions. The full mailing list is only used when someone explicitly selects it.",
-        "Contacts & Groups shared by both senders: contacts with name, company and email, people in several groups, and bulk import from Excel, Google Sheets or CSV with header detection.",
-        "Review before every send: the final de-duplicated audience and count, invalid addresses flagged before sending, and a separate email for each recipient so addresses stay private.",
-        "Compliance built in: one-click unsubscribe (signed tokens and List-Unsubscribe headers), a do-not-send list that also covers manually entered addresses, and unsubscribes honored on every send.",
-        "Safe testing: test sends to several people or groups with a [TEST] prefix, and an admin-controlled test mode that redirects every real send to one address until someone confirms going live.",
-        "Tracker-style dashboard and design: live counts of contacts, groups and campaigns, recent campaigns, and sending status, in a collapsible, fully responsive layout.",
-        "JWT sign-in with admin and member roles, and delivery logging for every email."
+        "Owned an internal platform for composing and sending newsletters and targeted announcements, end to end from requirements and architecture through testing.",
+        "Newsletter builder and one-off sender, with previews and saved drafts.",
+        "Audience management with reusable groups and bulk import.",
+        "Safeguards before every send: recipient review, test mode and unsubscribe compliance.",
+        "Role-based access, plus direct website publishing in place of a separate CMS."
       ],
-      "result": "One place to manage audiences and send campaigns safely, replacing whole-list blasts and one-at-a-time test emails.",
+      "result": "Campaigns go out with no engineering effort per send and less risk of mis-sends, and articles publish in 1-2 minutes without separate CMS licensing costs.",
       "tags": [
-        "React (Vite)",
-        "Tailwind CSS",
-        "Java Spring Boot",
+        "React",
+        "Java",
         "PostgreSQL",
-        "Amazon SES",
-        "AWS Secrets Manager",
-        "AWS EC2",
-        "Azure Pipelines"
+        "AWS",
+        "CI/CD"
       ]
     },
     {
@@ -318,6 +306,7 @@
       "subtitle": "AWS NLP pipeline",
       "dates": "Jan 2026 – Feb 2026",
       "association": "",
+      "role": "Designed and built the pipeline, the data model and the security documentation.",
       "bullets": [
         "Architected and engineered an end-to-end NLP data pipeline on AWS to analyze medical datasets using Amazon Comprehend.",
         "Automated data ingestion workflows by uploading datasets to Amazon S3 via the AWS CLI, processing and structuring the outputs into standardized JSON payloads, and storing results in DynamoDB for low-latency querying.",
@@ -340,6 +329,7 @@
       "subtitle": "Generative AI & RAG",
       "dates": "Mar 2025 – Apr 2025",
       "association": "Toronto Metropolitan University",
+      "role": "Product lead: wrote the PRD, defined the scope and designed the data ingestion and access model.",
       "bullets": [
         "Authored a comprehensive Product Requirement Document (PRD) and defined the feature scope to build a compliance chatbot utilizing Retrieval-Augmented Generation (RAG) through Amazon Q Business to deliver country-specific forestry regulation insights.",
         "Designed the underlying data ingestion architecture, utilizing Amazon S3 as a scalable data lake to centralize, version, and manage cross-border compliance documentation.",
@@ -361,6 +351,7 @@
       "subtitle": "Data mining & machine learning",
       "dates": "Nov 2024 – Dec 2024",
       "association": "Toronto Metropolitan University",
+      "role": "Led the full data lifecycle, from evaluation metrics through model validation and reporting.",
       "bullets": [
         "Managed the full data lifecycle for a predictive machine learning model to estimate predictions in the Obesity dataset, from establishing initial evaluation metrics to executing feature prioritization and selecting core algorithms.",
         "Spearheaded data preprocessing workflows, feature selection, missing value imputation, and Principal Component Analysis (PCA) to streamline high-dimensional datasets while documenting feature importance scores.",
@@ -383,6 +374,7 @@
       "subtitle": "Big data engineering",
       "dates": "Sep 2024 – Oct 2024",
       "association": "Toronto Metropolitan University",
+      "role": "Wrote the technical specification and built the cluster and the transformation logic.",
       "bullets": [
         "Developed a comprehensive technical specification layout to build a scalable, end-to-end ETL pipeline, configuring a multi-node Apache Hadoop cluster on Oracle Virtual Machines to process large-scale wood product datasets.",
         "Engineered robust PySpark transformation logic to convert raw datasets into highly optimized, compressed Apache Parquet columnar formats within HDFS.",
@@ -406,6 +398,7 @@
       "subtitle": "University web application",
       "dates": "Sep 2023 – Dec 2023",
       "association": "Toronto Metropolitan University",
+      "role": "Designed and developed the web application.",
       "bullets": [
         "Designed and developed the “TMU Guide” web application for Toronto Metropolitan University, where students can access all the programs, events, news, and other info that the university has to offer within one platform.",
         "Integrated a unique feature called “WIZARD” that assists students in navigating news, events, and detailed information about clubs, departments, offices, and offerings by processing user queries and providing relevant links or data.",

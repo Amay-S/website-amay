@@ -2,6 +2,8 @@
 
 /* Class-based dark variant driven by <html data-theme="dark"> */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Phones held sideways: very little height, so the hero goes side by side */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
 
 /* ─────────────────────────────────────────────────────────────
    Design tokens
@@ -171,6 +173,10 @@ body {
   background-image: radial-gradient(var(--dot) 1px, transparent 1.4px);
   background-size: 22px 22px;
   mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 25%, transparent 75%);
+}
+.still-fade {
+  /* No-WebGL hero still: dissolve the edges so it never reads as a box */
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 45%, transparent 100%);
 }
 .bg-ambient {
   /* Site-wide backdrop: faint dot field over a soft blue wash that fades out

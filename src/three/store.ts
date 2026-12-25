@@ -1,0 +1,66 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+/**
+ * Tiny shared store between the HTML page and the 3D scene.
+ * The scene reads it every frame with `scene.get()` (no React re-renders);
+ * HTML components subscribe with `useScene(selector)`.
+ */
+export type SceneState = {
+  /** Pointer in screen px, and whether it is over an interactive 3D area. */
+  pointer: { x: number; y: number; over: boolean };
+  /** Ribbon under the pointer, or null. */
+  hover: number | null;
+  /** Ribbon picked by tap, click or keyboard, or null. */
+  selected: number | null;
+  /** Core spin velocity from dragging, rad per frame. */
+  spinVelocity: number;
+  /** Real loading progress 0..1 (code downloaded, renderer ready, first frame). */
+  progress: number;
+  /** True when the 3D failed or is unavailable; the page shows the still image. */
+  failed: boolean;
+  /** DOM anchors the scene composes against. */
+  stageEl: HTMLElement | null;
+  textEl: HTMLElement | null;
+};
+
+let state: SceneState = {
+  pointer: { x: 0, y: 0, over: false },
+  hover: null,
+  selected: null,
+  spinVelocity: 0,
+  progress: 0,
+  failed: false,
+  stageEl: null,
+  textEl: null,
+};
+
+const listeners = new Set<() => void>();
+
+export const scene = {
+  get: () => state,
+  set(patch: Partial<SceneState>) {
+    state = { ...state, ...patch };
+    listeners.forEach((l) => l());
+  },
+  /** Mutate without notifying (for per-frame values the HTML doesn't show). */
+  mutate(fn: (s: SceneState) => void) {
+    fn(state);
+  },
+  subscribe(l: () => void) {
+    listeners.add(l);
+    return () => listeners.delete(l);
+  },
+};
+
+export function useScene<T>(select: (s: SceneState) => T): T {
+  return useSyncExternalStore(
+    scene.subscribe,
+    () => select(state),
+    () => select(state),
+  );
+}
+
+/** The ribbon currently emphasised (hover wins over a selection). */
+export const focusedRibbon = (s: SceneState) => s.hover ?? s.selected;

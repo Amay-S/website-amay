@@ -4,10 +4,13 @@ import Credentials from "@/components/Credentials";
 import Experience from "@/components/Experience";
 import Footer from "@/components/Footer";
 import Hero from "@/components/Hero";
+import HowIShip from "@/components/HowIShip";
+import Impact from "@/components/Impact";
 import Navbar from "@/components/Navbar";
 import Projects from "@/components/Projects";
 import RevealObserver from "@/components/RevealObserver";
 import Skills from "@/components/Skills";
+import SceneLayer from "@/three/SceneLayer";
 
 export default function Home() {
   return (
@@ -19,9 +22,12 @@ export default function Home() {
         Skip to content
       </a>
       <div aria-hidden className="bg-grain pointer-events-none fixed inset-0 z-[70]" />
+      <SceneLayer />
       <Navbar />
       <main id="main">
         <Hero />
+        <HowIShip />
+        <Impact />
         <About />
         <Experience />
         <Projects />

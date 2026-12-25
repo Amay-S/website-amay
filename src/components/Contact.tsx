@@ -48,7 +48,7 @@ export default function Contact() {
       </div>
       <Container>
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
-          <div data-reveal className="lg:col-span-5">
+          <div data-reveal className="min-w-0 lg:col-span-5">
             <Eyebrow index={sectionIndex("contact")}>Contact</Eyebrow>
             <h2 id="contact-title" className="mt-4 font-display text-h1 font-semibold tracking-tight text-fg">
               Let&rsquo;s talk about your <span className="text-gradient">next program.</span>
@@ -62,7 +62,7 @@ export default function Contact() {
             </a>
           </div>
 
-          <div data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties} className="lg:col-span-7">
+          <div data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties} className="min-w-0 lg:col-span-7">
             <Console
               title="Contact · channels"
               meta={<Signal tone="success">{time ? `Phoenix · ${time} MST` : "Phoenix, AZ"}</Signal>}
