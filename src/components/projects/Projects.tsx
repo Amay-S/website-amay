@@ -3,8 +3,10 @@
 import { type ComponentType, useEffect, useRef } from "react";
 import { plural, site } from "@/lib/site";
 import { Section } from "../ui";
+import AnswerDesk from "./AnswerDesk";
 import CampaignDesk from "./CampaignDesk";
 import CaseStudy from "./CaseStudy";
+import ScanDesk from "./ScanDesk";
 import Selector from "./Selector";
 import SprintBoard from "./SprintBoard";
 import { useProject } from "./useProject";
@@ -15,6 +17,8 @@ const projects = site.projects;
 const DEMOS: Record<string, ComponentType> = {
   "pmo-tracker": SprintBoard,
   "campaign-studio": CampaignDesk,
+  "medical-doc-analyzer": ScanDesk,
+  "compliance-chatbot": AnswerDesk,
 };
 
 /** A 3D selector and one open case study. All seven are in the page's HTML; the closed ones are hidden. */

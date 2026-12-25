@@ -247,7 +247,10 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
   // Reduced motion renders on demand: redraw when the page scrolls or the pointer moves
   useEffect(() => {
     if (!reduced) return;
-    const go = () => invalidate();
+    const go = () => {
+      clock.current.settle = 2; // what one frame works out, the next one draws
+      invalidate();
+    };
     const off = scene.subscribe(go);
     addEventListener("scroll", go, { passive: true, capture: true }); // also the selector's own scrolling
     addEventListener("pointermove", go, { passive: true });
@@ -262,7 +265,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
   const radius = mobile ? CORE_RADIUS.mobile : CORE_RADIUS.desktop;
   const entries = useMemo(() => entryPoints(radius), [radius]);
 
-  const clock = useRef({ t: 0, flow: TIMING.startAt, nextPulse: 6.5, pulseAt: -1, tiltX: 0, tiltY: 0, drawn: 0, frames: 0, span: 0, hold: 0, before: 0, slow: 0, warm: 0, sway: 0, size: 1, glow: 0, tilt: 0, ready: false });
+  const clock = useRef({ t: 0, flow: TIMING.startAt, nextPulse: 6.5, pulseAt: -1, tiltX: 0, tiltY: 0, drawn: 0, frames: 0, span: 0, hold: 0, before: 0, slow: 0, warm: 0, sway: 0, size: 1, glow: 0, tilt: 0, ready: false, settle: 0 });
   const tmp = useMemo(
     () => ({ v: new THREE.Vector3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc: new THREE.Vector2(), b: new THREE.Color() }),
     [],
@@ -528,7 +531,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
 
     // Two complete frames are on screen: let the page fade the still away
     if (c.drawn < 3 && ++c.drawn === 3 && OVERSCAN === 1) scene.set({ live: true });
-    if (reduced && c.drawn < 3) invalidate();
+    if (reduced && (c.drawn < 3 || c.settle-- > 0)) invalidate();
   });
 
   return ready ? <primitive object={w.root} /> : null;

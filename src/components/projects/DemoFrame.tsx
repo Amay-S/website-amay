@@ -8,7 +8,7 @@ export const demoButtonPlain = cx(demoButton, "border-border-strong bg-surface t
 export const demoButtonMain = cx(demoButton, "border-fg bg-fg text-bg enabled:hover:opacity-90");
 
 /** A small set of choices, one at a time: real radio buttons, so arrow keys and touch just work. */
-export function Choice<T extends string | number>({ legend, name, options, value, onChange }: { legend: string; name: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+export function Choice<T extends string | number>({ legend, name, options, value, onChange }: { legend: string; name: string; options: { value: T; label: string }[]; value: T | null; onChange: (v: T) => void }) {
   return (
     <fieldset className="min-w-0">
       <legend className="label mb-2 text-fg-subtle">{legend}</legend>
