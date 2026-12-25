@@ -72,7 +72,7 @@ export default function Contact() {
               title="Contact · channels"
               meta={<Signal tone="success">{time ? `Phoenix · ${time} MST` : "Phoenix, AZ"}</Signal>}
             >
-              <div className="lg:grid lg:grid-cols-[1fr_1.7fr]">
+              <div className="lg:grid lg:grid-cols-[1fr_1.35fr] xl:grid-cols-[1fr_1.7fr]">
               {/* Primary channel: email */}
               <div className="border-b border-border p-5 sm:p-6 lg:border-b-0 lg:border-r">
                 <div className="flex items-center justify-between gap-3">
