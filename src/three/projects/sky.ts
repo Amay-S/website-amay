@@ -18,7 +18,7 @@ export function skyLayout(w: number, h: number) {
     small, low, R, buttonW: small ? 112 : 124,
     /** Centre of a domain's cluster. */
     cluster(i: number) {
-      if (small) return { x: w * (i % 2 ? 0.8 : 0.2), y: h * (0.13 + Math.floor(i / 2) * 0.345) };
+      if (small) return { x: w * (i % 2 ? 0.82 : 0.18), y: h * (0.13 + Math.floor(i / 2) * 0.345) };
       const g = ((-150 + i * 60) * Math.PI) / 180;
       return { x: w / 2 + Math.cos(g) * Math.min(w * 0.4, 460), y: h * 0.475 + Math.sin(g) * h * (low ? 0.3 : 0.335) };
     },

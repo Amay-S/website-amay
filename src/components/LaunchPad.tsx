@@ -3,7 +3,6 @@
 import { Rocket } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { LaunchData } from "@/three/projects/launch";
-import { draftMark } from "./draft";
 import { clock, useDemo } from "./projects/useDemo";
 import { btnPrimary, cx } from "./ui";
 
@@ -67,7 +66,7 @@ export default function LaunchPad() {
           Ship it
         </button>
         <p role="status" data-section="line" className="min-h-[1.5em] text-sm font-medium text-success">
-          {shipped && <span className={draftMark}>Shipped.</span>}
+          {shipped && "Shipped."}
         </p>
       </div>
     </div>

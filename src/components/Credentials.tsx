@@ -4,7 +4,6 @@ import { ArrowUpRight, GraduationCap, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { plural, site } from "@/lib/site";
 import type { HonoursData } from "@/three/projects/honours";
-import { draftMark } from "./draft";
 import { useDemo } from "./projects/useDemo";
 import { ExternalLink, Section, Signal, cx } from "./ui";
 
@@ -99,14 +98,14 @@ export default function Credentials() {
           <h3 className="text-sm font-semibold text-fg">Certifications · {plural(issuers, "issuer")}</h3>
           <Signal tone="success">{active.length} verified</Signal>
           <p className="w-full text-sm text-fg-muted">
-            <span className={draftMark}>Select a medallion to turn it over.</span>
+            Select a medallion to turn it over.
           </p>
         </div>
         {active.map((_, i) => card(i))}
 
         {/* The core docks beside the last one, or between the two groups on wide screens */}
         <div className="grid place-items-center lg:col-start-3 lg:row-start-4">
-          <div ref={signal} aria-hidden className={cx("pointer-events-none h-24 w-24 lg:h-[7.5rem] lg:w-[7.5rem]", mode !== "css" && "-mt-20 lg:-mt-16")} />
+          <div ref={signal} aria-hidden className={cx("pointer-events-none h-24 w-24 lg:h-[7.5rem] lg:w-[7.5rem]", mode !== "css" && "-mt-20 lg:mt-0")} />
         </div>
 
         <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6 lg:col-span-2 lg:row-start-3 lg:mt-6">

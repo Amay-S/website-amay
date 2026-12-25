@@ -15,7 +15,7 @@ export function createSkills(shared: Record<string, THREE.IUniform>): DemoScene 
   const kit = createKit(shared, { pieces: 24, links: MAX + 40, dots: MAX });
   const stars = Array.from({ length: MAX }, (_, i) => ({ x: 0, y: 0, z: 0, size: 0, glow: 0, show: 0, name: 0, far: 0, set: false, rate: 3.6 + ((i * 7) % 5) * 0.55 }));
   const warm = Array.from({ length: DOMAINS }, () => 0), chips = Array.from({ length: 12 }, () => 0);
-  let spin = 0, picked = 0;
+  let spin = 0, picked = 0, alone = 0;
   const p = new THREE.Vector3(), middle = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), v = new THREE.Vector3(), e = new THREE.Euler(), t = new THREE.Quaternion(), q = new THREE.Quaternion();
   const at = Array.from({ length: MAX }, () => new THREE.Vector3());
 
@@ -30,7 +30,10 @@ export function createSkills(shared: Record<string, THREE.IUniform>): DemoScene 
     const top = f.el.area.getBoundingClientRect(), dock = f.el.signal.getBoundingClientRect();
     const h = 2 * (dock.top + dock.height / 2 - top.top), m = skyLayout(kit.w, h), count = Array.from({ length: DOMAINS }, (_, g) => d.domain.filter((x) => x === g).length), seen = count.map(() => 0);
     if (!f.reduced) spin += kit.dt * 0.16;
-    picked = ease(picked, d.pick === null ? 0 : 1, 8);
+    // A skill that projects list stands out alone; any other one lights up together with its domain
+    const listed = d.pick !== null && d.uses[d.pick] > 0;
+    picked = ease(picked, listed ? 1 : 0, 8);
+    alone = ease(alone, d.pick !== null && !listed ? 1 : 0, 8);
     // The stars come out as soon as the stage is on screen; only the core's own light waits for the core
     const arrive = smooth(0.12, 0.5, (innerHeight - top.top) / h), origin = kit.at(kit.w / 2, h / 2, 0, middle), beam = smooth(0.7, 1, f.docked);
     t.setFromEuler(e.set(0.35 + f.tiltX * 2, spin + f.tiltY * 2, 0.12));
@@ -59,7 +62,7 @@ export function createSkills(shared: Record<string, THREE.IUniform>): DemoScene 
       const mine = d.pick === i;
       s.far = ease(s.far, away ? 1 : 0, 5);
       s.size = ease(s.size, open ? (mine ? 14 : d.uses[i] ? 11 : 8.5) : d.uses[i] ? 8 : 6, 6);
-      s.glow = ease(s.glow, mine ? 1.8 : d.uses[i] ? 1.35 : 1, 7);
+      s.glow = ease(s.glow, mine ? 1.8 : (d.uses[i] ? 1.35 : 1) + (open ? alone * 0.35 : 0), 7);
       s.name = ease(s.name, open ? 1 : 0, open ? 5 : 14);
       s.show = 1 - s.far * 0.72 - (open && !mine ? picked * 0.4 : 0);
       // Drifts out of the core when the section comes in
@@ -74,8 +77,8 @@ export function createSkills(shared: Record<string, THREE.IUniform>): DemoScene 
       const open = d.open === g, away = d.open !== null && !open;
       warm[g] = ease(warm[g], open ? 1 : 0, 7);
       const lit = (away ? 0.12 : 0.62) * arrive;
-      for (let k = 1; k < count[g]; k++) kit.link(at[first + k - 1], at[first + k], 0.032, lit * (1 - warm[g] * 0.55), 0, 0.99);
-      if (open) kit.link(at[first + count[g] - 1], at[first], 0.026, lit * 0.45 * warm[g], 0, 0.99);
+      for (let k = 1; k < count[g]; k++) kit.link(at[first + k - 1], at[first + k], 0.032, lit * (1 - warm[g] * 0.55 * (1 - alone)), 0, 0.99);
+      if (open) kit.link(at[first + count[g] - 1], at[first], 0.026, lit * (0.45 + alone * 0.55) * warm[g], 0, 0.99);
       const home = m.cluster(g);
       kit.at(home.x, home.y, 0, a);
       if (open) {

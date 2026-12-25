@@ -5,7 +5,6 @@ import { Fragment, useEffect } from "react";
 import { hero } from "@/lib/site";
 import { useAutoAdvance } from "@/lib/useAutoAdvance";
 import { panelsLayout } from "@/three/projects/panels";
-import { draftMark } from "./draft";
 import { useDemo } from "./projects/useDemo";
 import { cx } from "./ui";
 
@@ -62,7 +61,7 @@ export default function FocusArc() {
           </button>
         )}
       </div>
-      <div ref={area} onFocus={onFocus} onBlur={onBlur} role="group" aria-labelledby="focus-title" data-section="area" className={cx("relative mt-5 select-none", flat && "demo-css", plain ? "h-[19rem] sm:h-[13rem] lg:h-[15rem]" : "h-[25.5rem] sm:h-[24rem] short:h-[19.5rem] lg:h-[29rem]")}>
+      <div ref={area} onFocus={onFocus} onBlur={onBlur} role="group" aria-labelledby="focus-title" data-section="area" className={cx("relative mt-5 select-none", flat && "demo-css", plain ? "h-[19rem] sm:h-[13rem] lg:h-[15rem]" : "h-[23rem] sm:h-[24rem] short:h-[19.5rem] lg:h-[29rem]")}>
         {hero.focusAreas.map((x, i) => {
           const Icon = ICONS[i];
           return (
@@ -90,11 +89,11 @@ export default function FocusArc() {
           );
         })}
         {/* Where the core docks */}
-        <div ref={signal} aria-hidden data-section="dock" className={cx("pointer-events-none absolute bottom-2 left-1/2 short:bottom-0 h-[5.6rem] w-[5.6rem] -translate-x-1/2 short:h-16 short:w-16 lg:bottom-4 lg:h-[9rem] lg:w-[9rem]", flat && "hidden")} />
+        <div ref={signal} aria-hidden data-section="dock" className={cx("pointer-events-none absolute bottom-1 left-1/2 short:bottom-0 h-16 w-16 sm:bottom-2 sm:h-[5.6rem] sm:w-[5.6rem] -translate-x-1/2 short:h-16 short:w-16 lg:bottom-4 lg:h-[9rem] lg:w-[9rem]", flat && "hidden")} />
       </div>
-      <p aria-live={moving ? "off" : "polite"} data-section="line" className="mx-auto mt-3 min-h-[3.2em] max-w-[60ch] text-center leading-relaxed text-fg-muted sm:min-h-0">
+      <p aria-live={moving ? "off" : "polite"} data-section="line" className="mx-auto mt-1 min-h-[3.2em] sm:mt-3 max-w-[60ch] text-center leading-relaxed text-fg-muted sm:min-h-0">
         <span className="sr-only">{hero.focusAreas[pick]}: </span>
-        <span className={draftMark}>{LINES[pick]}</span>
+        {LINES[pick]}
       </p>
     </div>
   );

@@ -4,7 +4,6 @@ import { Check, ChevronDown, Lock, Plus, RotateCcw } from "lucide-react";
 import { useRef, useState } from "react";
 import { site } from "@/lib/site";
 import type { CareerData } from "@/three/projects/career";
-import { draftMark } from "./draft";
 import { demoButtonPlain } from "./projects/DemoFrame";
 import { useDemo } from "./projects/useDemo";
 import { Section, Signal, cx } from "./ui";
@@ -144,10 +143,10 @@ export default function Experience() {
                 <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
                   <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     <p className="text-sm text-fg-muted">
-                      <span className={draftMark}>Select an achievement to release its module or lock it back in.</span>
+                      Select an achievement to release its module or lock it back in.
                     </p>
                     <p data-section="count" className={cx("text-sm font-semibold", open && full ? "text-success" : "text-fg")}>
-                      <span className={draftMark}>{locked[k].length === r.bullets.length ? "All locked in" : `${locked[k].length} of ${r.bullets.length} locked in`}</span>
+                      {locked[k].length === r.bullets.length ? "All locked in" : `${locked[k].length} of ${r.bullets.length} locked in`}
                     </p>
                   </div>
                   <ol className="mt-3">
@@ -182,7 +181,7 @@ export default function Experience() {
                   <div className="flex flex-wrap gap-2 border-t border-border pt-5">
                     <button type="button" aria-expanded={all[k]} onClick={() => setAll(all.map((x, i) => (i === k ? !x : x)))} className={demoButtonPlain}>
                       <ChevronDown className={cx("h-4 w-4 transition-transform", all[k] && "rotate-180")} aria-hidden />
-                      <span className={draftMark}>{all[k] ? "Show fewer" : `Show all ${r.bullets.length}`}</span>
+                      {all[k] ? "Show fewer" : `Show all ${r.bullets.length}`}
                       {!all[k] && <span className="sr-only">, {more} more</span>}
                     </button>
                     <button
@@ -194,7 +193,7 @@ export default function Experience() {
                       className={demoButtonPlain}
                     >
                       {full ? <RotateCcw className="h-3.5 w-3.5" aria-hidden /> : <Lock className="h-3.5 w-3.5" aria-hidden />}
-                      <span className={draftMark}>{full ? "Release all" : "Lock all in"}</span>
+                      {full ? "Release all" : "Lock all in"}
                     </button>
                   </div>
                 </div>

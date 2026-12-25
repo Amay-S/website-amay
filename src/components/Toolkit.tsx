@@ -6,7 +6,6 @@ import { plural, site, skillGroups } from "@/lib/site";
 import { useAutoAdvance } from "@/lib/useAutoAdvance";
 import { DOMAINS, type SkyData, skyLayout } from "@/three/projects/sky";
 import { useScene } from "@/three/store";
-import { draftMark } from "./draft";
 import { demoButtonPlain } from "./projects/DemoFrame";
 import { useDemo } from "./projects/useDemo";
 import { Signal, cx } from "./ui";
@@ -82,7 +81,7 @@ export default function Toolkit() {
   };
   const select = (i: number) => setPick(pick === i ? null : i);
   const line = pick !== null
-    ? uses[pick] ? `${skills[pick].name} is in the stack of ${plural(uses[pick], "project")}.` : `${skills[pick].name} is not in a listed project stack.`
+    ? uses[pick] ? `${skills[pick].name} is in the stack of ${plural(uses[pick], "project")}.` : `${skills[pick].name} · ${skillGroups[skills[pick].domain].label}`
     : open === null ? "Choose a domain to see its skills." : "Select a skill to see the projects that list it.";
 
   return (
@@ -106,7 +105,7 @@ export default function Toolkit() {
           {!failed && (
             <button type="button" aria-pressed={asList} onClick={() => setAsList(!asList)} className={demoButtonPlain}>
               {asList ? <Orbit className="h-4 w-4" aria-hidden /> : <List className="h-4 w-4" aria-hidden />}
-              <span className={draftMark}>{asList ? "3D view" : "List view"}</span>
+              {asList ? "3D view" : "List view"}
             </button>
           )}
         </div>
@@ -131,7 +130,7 @@ export default function Toolkit() {
       </div>
 
       <p aria-live={moving ? "off" : "polite"} data-section="line" className="mt-5 min-h-[1.6em] leading-relaxed text-fg">
-        <span className={draftMark}>{line}</span>
+        {line}
       </p>
 
       <div ref={area} onFocus={onFocus} onBlur={onBlur} data-section="area" className="relative mt-2">
@@ -141,7 +140,7 @@ export default function Toolkit() {
           aria-hidden
           className={cx(
             "pointer-events-none absolute",
-            asList ? "right-1/2 top-2 h-16 w-16 translate-x-1/2 lg:right-6 lg:top-0 lg:translate-x-0" : "left-1/2 top-[16rem] h-[5rem] w-[5rem] -translate-x-1/2 -translate-y-1/2 short:top-[10.5rem] short:h-[4rem] short:w-[4rem] lg:top-[17.5rem] lg:h-[7.5rem] lg:w-[7.5rem]",
+            asList ? "right-1/2 top-2 h-16 w-16 translate-x-1/2 lg:right-6 lg:top-0 lg:translate-x-0" : "left-1/2 top-[16rem] h-16 w-16 -translate-x-1/2 -translate-y-1/2 sm:h-[5rem] sm:w-[5rem] short:top-[10.5rem] short:h-[4rem] short:w-[4rem] lg:top-[17.5rem] lg:h-[7.5rem] lg:w-[7.5rem]",
           )}
         />
         <div ref={stage} hidden={list} className={cx("relative select-none overflow-x-clip", "h-[32rem] short:h-[21rem] lg:h-[35rem]")}>
@@ -186,7 +185,7 @@ export default function Toolkit() {
                 return (
                   <li key={g.id} hidden={open !== null && open !== d} className="border-t border-border pt-4">
                     <div className="flex items-baseline justify-between gap-3">
-                      <h4 className="text-sm font-semibold text-fg">{g.label}</h4>
+                      <h4 className={cx("text-sm font-semibold transition-colors", pick !== null && skills[pick].domain === d ? "text-accent" : "text-fg")}>{g.label}</h4>
                       <p className="font-mono text-[0.68rem] text-fg-subtle">{plural(g.items.length, one, many)}</p>
                     </div>
                     <ul className="mt-3 flex flex-wrap gap-1.5">
@@ -236,7 +235,7 @@ export default function Toolkit() {
                 <a
                   href={`#projects/${p.id}`}
                   data-on={on || undefined}
-                  className={cx("flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[0.82rem] lg:gap-1.5 lg:px-1.5 font-medium transition-[color,opacity] duration-300", on ? "text-fg" : "text-fg-muted hover:text-fg", pick !== null && !on && "opacity-70")}
+                  className={cx("flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[0.82rem] lg:gap-1.5 lg:px-1.5 font-medium transition-[color,opacity] duration-300", on ? "text-fg" : "text-fg-muted hover:text-fg", pick !== null && uses[pick] > 0 && !on && "opacity-70")}
                 >
                   <span ref={label(DOMAINS + skills.length + i)} aria-hidden className="grid h-6 w-6 place-items-center">
                     {(mode === "css" || list) && <span className={cx("h-2.5 w-2.5 rounded-[3px] border", on ? "border-accent bg-accent" : "border-border-strong bg-surface-2")} />}

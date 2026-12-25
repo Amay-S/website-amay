@@ -120,7 +120,7 @@
       "endDate": "Aug 2025",
       "current": false,
       "bullets": [
-        "Moved data engineering workloads from Azure to on-prem VMware in an air-gapped environment by planning the migration and coordinating engineering teams.",
+        "Moved data engineering workloads from Azure to an on-premises platform by planning the migration and coordinating engineering teams.",
         "Delivered data engineering projects from requirements to production by aligning engineering and product partners on scope and milestones.",
         "Reduced operational downtime by 25% by adding automated error handling and mitigating technical risks.",
         "Improved data integrity by 20% by implementing rigorous quality assurance controls.",
