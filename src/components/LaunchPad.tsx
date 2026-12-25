@@ -15,7 +15,7 @@ const REST = 0.52, TOP = 0.2;
 export default function LaunchPad() {
   const [start, setStart] = useState<number | null>(null);
   const [shipped, setShipped] = useState(false);
-  const { mode, area, signal, later, calm } = useDemo("contact", 0, { start, shipped } satisfies LaunchData, "contact");
+  const { mode, plain, area, signal, later, calm } = useDemo("contact", 0, { start, shipped } satisfies LaunchData, "contact");
   const flight = useRef<Animation | null>(null);
   useEffect(() => () => flight.current?.cancel(), []);
 
@@ -46,7 +46,7 @@ export default function LaunchPad() {
 
   return (
     <div>
-      <div ref={area} data-section="area" className={cx("relative", mode === "css" ? "h-56" : "h-[19rem] short:h-[15rem] lg:h-[25rem]")}>
+      <div ref={area} data-section="area" className={cx("relative", plain ? "h-56" : "h-[19rem] short:h-[15rem] lg:h-[25rem]")}>
         <div
           ref={signal}
           aria-hidden

@@ -15,6 +15,8 @@ export const clock = () => performance.now();
  */
 export function useDemo(id: string, labels: number, data: unknown, place: Place = "project") {
   const mode = useScene((s) => (s.demoLive[place] === id ? "3d" : s.failed || !s.live || s.demoLive[place] === "failed" ? "css" : "wait"));
+  /** There will be no 3D. Heights follow this, not `mode`, so the page never grows while someone is reading it. */
+  const plain = useScene((s) => s.failed || s.demoLive[place] === "failed");
   const area = useRef<HTMLDivElement>(null);
   const signal = useRef<HTMLDivElement>(null);
   const nodes = useRef<HTMLElement[]>([]);
@@ -66,7 +68,7 @@ export function useDemo(id: string, labels: number, data: unknown, place: Place 
     [],
   );
 
-  return { mode, live: mode === "3d", area, signal, now, box, label, put, hide, later, stop, calm };
+  return { mode, plain, live: mode === "3d", area, signal, now, box, label, put, hide, later, stop, calm };
 }
 
 /** Plays a short preview once, when the 3D is drawing and the area is in view. Never with reduced motion. */

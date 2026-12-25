@@ -48,7 +48,13 @@ export default function SceneCanvas() {
     check();
     addEventListener("scroll", check, { passive: true });
     addEventListener("resize", check);
+    // The page can also change under a still visitor, when a section's 3D arrives
+    const ro = new ResizeObserver(check);
+    ro.observe(document.body);
+    const off = scene.subscribe(check);
     return () => {
+      ro.disconnect();
+      off();
       removeEventListener("scroll", check);
       removeEventListener("resize", check);
     };

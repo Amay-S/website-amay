@@ -27,7 +27,7 @@ const STEP_MS = 2500;
 /** The focus areas as six glass panels around the core. The panels are buttons; the scene draws them. */
 export default function FocusArc() {
   const { index: pick, setIndex: setPick, paused, reduced, userPaused, toggleUserPaused, containerProps } = useAutoAdvance(hero.focusAreas.length);
-  const { mode, area, signal, box, label, put } = useDemo("about", hero.focusAreas.length, { pick }, "about");
+  const { mode, plain, area, signal, box, label, put } = useDemo("about", hero.focusAreas.length, { pick }, "about");
   const m = panelsLayout(box.w, box.h, mode === "css"), flat = mode === "css";
 
   useEffect(() => {
@@ -56,13 +56,13 @@ export default function FocusArc() {
             type="button"
             onClick={toggleUserPaused}
             aria-label={userPaused ? "Play focus areas" : "Pause focus areas"}
-            className="-my-3 grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-fg-muted transition-colors hover:border-border-strong hover:text-fg lg:-my-2 lg:h-8 lg:w-8"
+            className="-my-3 grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
           >
             {userPaused ? <Play className="h-3.5 w-3.5" aria-hidden /> : <Pause className="h-3.5 w-3.5" aria-hidden />}
           </button>
         )}
       </div>
-      <div ref={area} onFocus={onFocus} onBlur={onBlur} role="group" aria-labelledby="focus-title" data-section="area" className={cx("relative mt-5 select-none", flat ? "demo-css h-[19rem] sm:h-[13rem] lg:h-[15rem]" : "h-[25.5rem] sm:h-[24rem] short:h-[19.5rem] lg:h-[29rem]")}>
+      <div ref={area} onFocus={onFocus} onBlur={onBlur} role="group" aria-labelledby="focus-title" data-section="area" className={cx("relative mt-5 select-none", flat && "demo-css", plain ? "h-[19rem] sm:h-[13rem] lg:h-[15rem]" : "h-[25.5rem] sm:h-[24rem] short:h-[19.5rem] lg:h-[29rem]")}>
         {hero.focusAreas.map((x, i) => {
           const Icon = ICONS[i];
           return (

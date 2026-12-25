@@ -28,7 +28,7 @@ export default function Experience() {
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const mine = locked[role], total = ordered[role].length, full = mine.length === total;
-  const { mode, area, signal, label } = useDemo(
+  const { mode, plain, area, signal, label } = useDemo(
     "experience", 2 + Math.max(...ordered.map((x) => x.length)),
     { role, locked: ordered[role].map((_, i) => mine.includes(i)), hot } satisfies CareerData,
     "experience",
@@ -68,7 +68,7 @@ export default function Experience() {
 
       <div ref={area} data-section="area" className="relative">
         {/* The track. The core docks above the chosen station */}
-        <div className={cx("relative", mode === "css" ? "h-6" : "h-[13.5rem] short:h-[11rem] lg:h-[18rem]")}>
+        <div className={cx("relative", plain ? "h-6" : "h-[13.5rem] short:h-[11rem] lg:h-[18rem]")}>
           <div
             ref={signal}
             aria-hidden
