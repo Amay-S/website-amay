@@ -150,6 +150,26 @@ html {
   html { scroll-behavior: smooth; }
 }
 
+/* ── Phones (touch screens under 1024px, see lib/device.ts) ──
+   Nothing here may be worked out again while the page scrolls: no blur, no masks, no large
+   shadows, no animated jumps. The surfaces that were see-through are almost solid instead. */
+html[data-lite] {
+  scroll-behavior: auto;
+  --shadow-md: var(--shadow-sm);
+  --shadow-lg: var(--shadow-sm);
+  --glow: 0 0 0 1px rgb(var(--accent-rgb) / 0.45);
+}
+html[data-lite] main { overflow-x: clip; }
+html[data-lite] .bg-grain { display: none; }
+html[data-lite] :is(.panel, [class*="backdrop-blur"]) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-lite] .panel { --panel-a: 0.96; }
+html[data-lite] [class*="backdrop-blur"]:not(header) { background-color: rgb(var(--surface-rgb) / 0.94); }
+html[data-lite] [class*="backdrop-blur"][aria-pressed="true"] { background-color: var(--accent-soft); }
+html[data-lite] header { transition: none; }
+html[data-lite] header[class*="backdrop-blur"] { background-color: var(--bg); }
+html[data-lite] .bg-ambient { bottom: auto; height: 100lvh; mask-image: none; }
+html[data-lite] .bg-aurora { mask-image: none; background: radial-gradient(60% 40% at 50% 50%, var(--glow-a), transparent 75%); }
+
 body {
   background-color: var(--bg);
   color: var(--fg);
@@ -282,7 +302,7 @@ body {
 .panel {
   border: 1px solid transparent;
   background:
-    linear-gradient(rgb(var(--surface-rgb) / 0.88), rgb(var(--surface-rgb) / 0.88)) padding-box,
+    linear-gradient(rgb(var(--surface-rgb) / var(--panel-a, 0.88)), rgb(var(--surface-rgb) / var(--panel-a, 0.88))) padding-box,
     linear-gradient(140deg, var(--edge-a), rgb(var(--border-rgb)) 38%, rgb(var(--border-rgb)) 62%, var(--edge-b)) border-box;
   box-shadow: var(--shadow-lg), inset 0 1px 0 rgb(255 255 255 / 0.04);
   backdrop-filter: blur(18px);

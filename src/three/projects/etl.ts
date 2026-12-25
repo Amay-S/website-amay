@@ -1,4 +1,4 @@
-import { rand } from "../stages";
+import { rand } from "../rand";
 
 /** PySpark ETL concept: six rough blocks, 24 pieces, up to four workers. Px from the area's top left; times in seconds. */
 export const BLOCKS = 6;

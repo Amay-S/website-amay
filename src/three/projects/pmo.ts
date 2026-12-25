@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { type BoardData, columnX, DONE, doneCount, measure, places, TASKS } from "./board";
 import { CAMERA, PMO } from "../config";
 import { pieceFragment, pieceVertex } from "../shaders";
-import { beamMesh, prism, rand, smooth } from "../stages";
+import { rand } from "../rand";
+import { beamMesh, prism, smooth } from "../stages";
 import { type DemoFrame, type DemoScene, kitUniforms, signalPlan } from "./kit";
 
 /**

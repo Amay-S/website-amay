@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { WORKSTREAMS } from "@/three/config";
+import { isLite } from "@/lib/device";
 import { focusedRibbon, scene, useScene } from "@/three/store";
 import { cx } from "./ui";
 
@@ -31,6 +32,7 @@ export default function HeroStage() {
   // The buttons belong to the hero: fade them as they rise out of its lower part,
   // so they are gone before "How I ship" takes over the screen
   useEffect(() => {
+    if (isLite()) return;
     const update = () => {
       const el = legend.current;
       if (!el) return;

@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { IMPACT } from "./config";
 import { capsuleFragment, capsuleVertex, dotsVertex, nodesFragment, pieceFragment, pieceVertex, signalFragment, signalVertex } from "./shaders";
-import { beamMesh, bump, prism, rand, smooth } from "./stages";
+import { rand } from "./rand";
+import { beamMesh, bump, prism, smooth } from "./stages";
 
 /**
  * "Impact in numbers": four objects that each count out their own figure.

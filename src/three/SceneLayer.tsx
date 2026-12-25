@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Component, useEffect, useState, type ReactNode } from "react";
+import { flags, isLite } from "@/lib/device";
 import { scene, useScene } from "./store";
 
 // The 3D bundle is split out and fetched only after the page text has painted.
@@ -57,7 +58,8 @@ export default function SceneLayer() {
   const failed = useScene((s) => s.failed);
 
   useEffect(() => {
-    if (!webglAvailable()) {
+    // Phones have no live scene (lib/device.ts), so its code is never fetched there
+    if (isLite() || !flags.moving || !webglAvailable()) {
       scene.set({ failed: true });
       return keepPlace();
     }

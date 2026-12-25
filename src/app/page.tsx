@@ -10,6 +10,7 @@ import Navbar from "@/components/Navbar";
 import Projects from "@/components/projects/Projects";
 import RevealObserver from "@/components/RevealObserver";
 import Skills from "@/components/Skills";
+import DebugPanel from "@/components/DebugPanel";
 import SceneLayer from "@/three/SceneLayer";
 
 export default function Home() {
@@ -37,6 +38,7 @@ export default function Home() {
       </main>
       <Footer />
       <RevealObserver />
+      <DebugPanel />
     </>
   );
 }

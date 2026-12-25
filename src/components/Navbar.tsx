@@ -13,14 +13,20 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string>("");
+  const marks = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    // Two marks at the top of the page say when it has moved, so nothing runs while scrolling
+    const io = new IntersectionObserver((entries) =>
+      entries.forEach((e) => {
+        if (e.target === marks.current!.firstChild) setScrolled(!e.isIntersecting);
+        else if (e.isIntersecting) setActive("");
+      }),
+    );
+    [...marks.current!.children].forEach((el) => io.observe(el));
+    return () => io.disconnect();
   }, []);
 
   // Active-section indicator
@@ -38,12 +44,7 @@ export default function Navbar() {
       { rootMargin: "-35% 0px -55% 0px" },
     );
     els.forEach((el) => io.observe(el));
-    const onTop = () => window.scrollY < 200 && setActive("");
-    window.addEventListener("scroll", onTop, { passive: true });
-    return () => {
-      io.disconnect();
-      window.removeEventListener("scroll", onTop);
-    };
+    return () => io.disconnect();
   }, []);
 
   // Mobile menu: Escape to close, focus management, scroll lock
@@ -80,6 +81,11 @@ export default function Navbar() {
   }
 
   return (
+    <>
+    <div ref={marks} aria-hidden className="pointer-events-none absolute left-0 top-0 w-px">
+      <span className="absolute top-0 h-3 w-px" />
+      <span className="absolute top-0 h-[200px] w-px" />
+    </div>
     <header
       className={cx(
         "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300",
@@ -180,5 +186,6 @@ export default function Navbar() {
         </Container>
       </div>
     </header>
+    </>
   );
 }

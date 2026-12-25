@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { SHIP } from "./config";
+import { rand } from "./rand";
 import { beamFragment, beamVertex, pieceFragment, pieceVertex } from "./shaders";
 
 /**
@@ -17,10 +18,6 @@ export const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 export const bump = (x: number, width: number) => Math.exp(-(x * x) / (width * width));
-export const rand = (i: number, k: number) => {
-  const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-  return s - Math.floor(s);
-};
 
 type Pose = {
   p: THREE.Vector3;
