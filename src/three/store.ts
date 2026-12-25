@@ -18,6 +18,8 @@ export type SceneState = {
   spinVelocity: number;
   /** Real loading progress 0..1 (code downloaded, renderer ready, first frame). */
   progress: number;
+  /** Frame rate the browser itself allows, measured before the 3D starts (battery savers cap it at 30). */
+  refresh: number;
   /** True when the 3D failed or is unavailable; the page shows the still image. */
   failed: boolean;
   /** DOM anchors the scene composes against. */
@@ -31,6 +33,7 @@ let state: SceneState = {
   selected: null,
   spinVelocity: 0,
   progress: 0,
+  refresh: 60,
   failed: false,
   stageEl: null,
   textEl: null,

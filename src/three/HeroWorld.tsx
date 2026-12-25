@@ -1,276 +1,145 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { NODES_PER_STREAM, PALETTE, QUALITY, TIMING, WORKSTREAMS, type ThemeName, type Tier } from "./config";
-import { glowFragment, glowVertex, ribbonFragment, ribbonVertex, shellFragment } from "./shaders";
+import { CAMERA, CORE_RADIUS, MIN_FPS_SHARE, PALETTE, TIMING, type Quality, type ThemeName } from "./config";
+import { entryPoints, fabricGeometry, facetPlanes, hitSamples, nodesGeometry, pointsGeometry } from "./ribbons";
+import {
+  cardVertex, coreFragment, coreVertex, fabricFragment, fabricVertex, haloFragment,
+  nodesFragment, nodesVertex, pointsFragment, pointsVertex,
+} from "./shaders";
 import { focusedRibbon, scene } from "./store";
 
-/**
- * Four workstreams entering from different directions. Each sweeps inward and
- * meets the core from the side (like streams merging), not head-on like spokes.
- * [start angle (deg), depth phase, inflow twist]
- */
-// Deliberately uneven (angles, lengths, both curl directions) so the four
-// streams never form a symmetric pinwheel. [angle deg, depth phase, twist, length]
-const STREAMS: [number, number, number, number][] = [
-  [163, 0.2, 0.75, 11.5],
-  [66, 1.9, -0.95, 6.6],
-  [258, 3.6, -0.6, 8.4],
-  [326, 5.1, 1.1, 10.4],
-];
-const PATHS: [number, number, number][][] = STREAMS.map(([deg, phase, twist, len]) =>
-  Array.from({ length: 9 }, (_, i) => {
-    const s = i / 8;
-    const r = len * Math.pow(1 - s, 1.15);
-    const th = (deg * Math.PI) / 180 + twist * Math.pow(s, 1.6);
-    const z = Math.sin(s * Math.PI * 1.4 + phase) * 1.8 * (1 - s);
-    return [Math.cos(th) * r, Math.sin(th) * r * 0.78, z] as [number, number, number];
-  }),
-);
-const UP = new THREE.Vector3(0, 0, 1);
-const TABLE = 512;
-
-/** Deterministic random numbers so every visitor sees the same composition. */
-function rng(seed: number) {
-  return () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const gauss = (r: () => number) => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(2 * Math.PI * r());
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 
-type Frames = { p: THREE.Vector3[]; n: THREE.Vector3[]; b: THREE.Vector3[] };
+/** Everything the hero draws: six draw calls, all animation on the GPU, no post-processing. */
+function build(quality: Quality) {
+  const color = () => ({ value: new THREE.Color() });
+  // One object per value; materials reference the same object, so each is set once per frame
+  const u = {
+    uTime: { value: 0 }, uIntro: { value: 0 }, uFold: { value: 0 }, uPulse: { value: -1 },
+    uPointer: { value: new THREE.Vector3(99, 99, 0) }, uPointerOn: { value: 0 },
+    uHi: { value: new THREE.Vector4(1, 1, 1, 1) },
+    uFlow: { value: TIMING.flowSpeed }, uFogFar: { value: 22 }, uCrest: { value: 0 }, uAlphaMul: { value: 1 },
+    uPixelRatio: { value: 1 }, uSize: { value: 1 }, uPx: { value: 1 }, uUnit: { value: 1 }, uLight: { value: 0 },
+    uColA: color(), uColB: color(), uNodeA: color(), uNodeB: color(),
+    uRect: { value: new THREE.Vector4() }, uFeather: { value: 80 },
+    uA: color(), uB: color(), uGlass: color(), uBg: color(),
+    uI: { value: 0 }, uHalo: { value: 0 }, uPhase: { value: -1 }, uRing: { value: 0 },
+    uRadius: { value: 3 }, uToWorld: { value: new THREE.Matrix3() },
+    uEntry: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0, 0)) },
+  };
+  const glow = (vertexShader: string, fragmentShader: string, uniforms: Record<string, THREE.IUniform> = u) =>
+    new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false });
 
-function frames(curve: THREE.Curve<THREE.Vector3>): Frames {
-  const p: THREE.Vector3[] = [], n: THREE.Vector3[] = [], b: THREE.Vector3[] = [];
-  for (let i = 0; i < TABLE; i++) {
-    const t = i / (TABLE - 1);
-    const tan = curve.getTangentAt(t);
-    const nn = new THREE.Vector3().crossVectors(tan, UP);
-    if (nn.lengthSq() < 1e-6) nn.set(1, 0, 0);
-    nn.normalize();
-    p.push(curve.getPointAt(t));
-    n.push(nn);
-    b.push(new THREE.Vector3().crossVectors(tan, nn).normalize());
-  }
-  return { p, n, b };
-}
-const at = (f: Frames, t: number) => Math.min(TABLE - 1, Math.round(t * (TABLE - 1)));
+  const coreGeo = new THREE.IcosahedronGeometry(1, 1);
+  const planes = facetPlanes(coreGeo);
+  const coreMat = new THREE.ShaderMaterial({ uniforms: { ...u, uPlanes: { value: planes } }, vertexShader: coreVertex, fragmentShader: coreFragment(planes.length), transparent: true });
 
-function ribbonGeometry(f: Frames, count: number, seed: number) {
-  const r = rng(seed);
-  const pos = new Float32Array(count * 3), roll = new Float32Array(count * 3), scatter = new Float32Array(count * 3);
-  const tt = new Float32Array(count), sd = new Float32Array(count);
-  const v = new THREE.Vector3(), rv = new THREE.Vector3();
-  for (let i = 0; i < count; i++) {
-    const t = Math.pow(r(), 0.9);
-    const k = at(f, t);
-    const width = 1.15 * Math.pow(1 - t, 0.9) + 0.04;
-    const g1 = Math.max(-2.2, Math.min(2.2, gauss(r))) * 0.45;
-    const g2 = Math.max(-2.2, Math.min(2.2, gauss(r))) * 0.45;
-    v.copy(f.p[k]).addScaledVector(f.n[k], g1 * width).addScaledVector(f.b[k], g2 * width * 0.25);
-    pos.set([v.x, v.y, v.z], i * 3);
-    rv.copy(f.b[k]).multiplyScalar(0.8).addScaledVector(f.n[k], 0.35 * g1).normalize();
-    roll.set([rv.x, rv.y, rv.z], i * 3);
-    const s = 2 + r() * 4;
-    scatter.set([v.x * 1.3 + gauss(r) * s, v.y * 1.3 + gauss(r) * s, v.z + gauss(r) * s], i * 3);
-    tt[i] = t;
-    sd[i] = r();
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  g.setAttribute("aRoll", new THREE.BufferAttribute(roll, 3));
-  g.setAttribute("aScatter", new THREE.BufferAttribute(scatter, 3));
-  g.setAttribute("aT", new THREE.BufferAttribute(tt, 1));
-  g.setAttribute("aSeed", new THREE.BufferAttribute(sd, 1));
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 20);
-  return g;
-}
+  const points = new THREE.Points(pointsGeometry(quality.rows, quality.cols), glow(pointsVertex, pointsFragment));
+  const fabric = new THREE.Mesh(fabricGeometry(), glow(fabricVertex, fabricFragment));
+  (fabric.material as THREE.Material).side = THREE.DoubleSide;
+  const nodes = new THREE.Points(nodesGeometry(), glow(nodesVertex, nodesFragment));
+  const core = new THREE.Mesh(coreGeo, coreMat);
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glow(cardVertex, haloFragment, { ...u, uI: u.uHalo }));
+  (halo.material as THREE.Material).depthTest = false;
+  halo.frustumCulled = false;
 
-type Props = { theme: ThemeName; tier: Tier; reduced: boolean; onFade: (o: number) => void };
+  // Soft contact shadow under the core
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d")!;
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.45, "rgba(255,255,255,0.45)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  const map = new THREE.CanvasTexture(c);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.9), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = -1.7;
 
-export default function HeroWorld({ theme, tier, reduced, onFade }: Props) {
-  const { camera, size, gl, viewport, invalidate } = useThree();
-  const pal = PALETTE[theme];
-  const q = QUALITY[tier];
-
-  const root = useRef<THREE.Group>(null);
-  const core = useRef<THREE.Group>(null);
-  const shell = useRef<THREE.Mesh>(null);
-  const nodes = useRef<THREE.InstancedMesh>(null);
-  const light = useRef<THREE.PointLight>(null);
-
-  const ribbonFrames = useMemo(
-    () => PATHS.map((pts) => frames(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, "centripetal"))),
-    [],
-  );
-
-  // Shared uniforms: one object per value, referenced by all four ribbon materials
-  const shared = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uIntro: { value: reduced ? 1 : 0 },
-      uFold: { value: 0 },
-      uPulse: { value: -1 },
-      uPointer: { value: new THREE.Vector3(99, 99, 0) },
-      uPointerOn: { value: 0 },
-      uPixelRatio: { value: 1 },
-      uSize: { value: 1 },
-      uFlow: { value: TIMING.flowSpeed },
-      uCrest: { value: pal.crest },
-      uFogFar: { value: pal.fogFar },
-      uColA: { value: new THREE.Color(pal.ribbonA) },
-      uColB: { value: new THREE.Color(pal.ribbonB) },
-      uRect: { value: new THREE.Vector4(0, 0, 0, 0) },
-      uFeather: { value: 80 },
-      uAlphaMul: { value: pal.alphaMul },
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-
-  const ribbons = useMemo(() => {
-    return ribbonFrames.map((f, i) => {
-      const geometry = ribbonGeometry(f, q.pointsPerRibbon, 1000 + i * 77);
-      const material = new THREE.ShaderMaterial({
-        uniforms: { ...shared, uHi: { value: 1 } },
-        vertexShader: ribbonVertex,
-        fragmentShader: ribbonFragment,
-        transparent: true,
-        depthWrite: false,
-        blending: pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+  const root = new THREE.Group();
+  [shadow, core, fabric, points, nodes, halo].forEach((o, i) => (o.renderOrder = i));
+  root.add(shadow, core, fabric, points, nodes, halo);
+  const blended = [fabric, points, nodes, halo];
+  return {
+    u, root, core, points, shadow, blended,
+    dispose() {
+      map.dispose();
+      [shadow, core, ...blended].forEach((o) => {
+        o.geometry.dispose();
+        (o.material as THREE.Material).dispose();
       });
-      material.toneMapped = false;
-      return new THREE.Points(geometry, material);
-    });
-  }, [ribbonFrames, q.pointsPerRibbon, shared, pal.additive]);
+    },
+  };
+}
 
-  // Dispose geometry and materials when the quality tier or theme rebuilds them
-  useEffect(
-    () => () =>
-      ribbons.forEach((r) => {
-        r.geometry.dispose();
-        (r.material as THREE.Material).dispose();
-      }),
-    [ribbons],
-  );
+type Props = {
+  theme: ThemeName;
+  quality: Quality;
+  /** Last resort on slow devices: draw every other column. */
+  sparse: boolean;
+  canStep: boolean;
+  reduced: boolean;
+  onFade: (o: number) => void;
+  onStep: (dir: 1 | -1) => void;
+};
 
-  // Theme colours without rebuilding
+export default function HeroWorld({ theme, quality, sparse, canStep, reduced, onFade, onStep }: Props) {
+  const { camera, size, gl, viewport, scene: world, invalidate } = useThree();
+  const pal = PALETTE[theme];
+  const w = useMemo(() => build(quality), [quality]);
+  useEffect(() => () => w.dispose(), [w]);
+
   useEffect(() => {
-    shared.uColA.value.set(pal.ribbonA);
-    shared.uColB.value.set(pal.ribbonB);
-    shared.uCrest.value = pal.crest;
-    shared.uFogFar.value = pal.fogFar;
-    shared.uAlphaMul.value = pal.alphaMul;
+    const { u } = w;
+    u.uColA.value.set(pal.ribbonA);
+    u.uColB.value.set(pal.ribbonB);
+    u.uNodeA.value.set(pal.nodes[0]);
+    u.uNodeB.value.set(pal.nodes[1]);
+    u.uA.value.set(pal.coreA);
+    u.uB.value.set(pal.coreB);
+    u.uGlass.value.set(pal.glass);
+    u.uBg.value.set(pal.bg);
+    u.uCrest.value = pal.crest;
+    u.uFogFar.value = pal.fogFar;
+    u.uAlphaMul.value = pal.alphaMul;
+    u.uRing.value = pal.ring;
+    u.uLight.value = theme === "light" ? 1 : 0;
+    const s = w.shadow.material as THREE.MeshBasicMaterial;
+    s.opacity = pal.shadowOpacity;
+    s.color.set(theme === "dark" ? "#000000" : "#1e293b");
+    w.blended.forEach((o) => ((o.material as THREE.Material).blending = pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending));
     invalidate();
-  }, [pal, shared, invalidate]);
+  }, [w, pal, theme, invalidate]);
 
-  // Team nodes: 10 per workstream along each ribbon
-  const nodeData = useMemo(() => {
-    const r = rng(42);
-    return ribbonFrames.flatMap((f, w) =>
-      Array.from({ length: NODES_PER_STREAM }, (_, j) => {
-        const t = 0.07 + j * 0.086;
-        const k = at(f, t);
-        const side = (r() - 0.5) * 0.6 * (1.35 * Math.pow(1 - t, 0.9));
-        const base = f.p[k].clone().addScaledVector(f.n[k], side);
-        const scatter = base.clone().multiplyScalar(1.5).add(new THREE.Vector3(gauss(r), gauss(r), gauss(r)).multiplyScalar(2.5));
-        return { w, t, base, roll: f.b[k].clone(), scatter, seed: r() };
-      }),
-    );
-  }, [ribbonFrames]);
-
-  // Hit-test samples along each ribbon, for hover and tap
-  const samples = useMemo(
-    () => ribbonFrames.map((f) => Array.from({ length: 28 }, (_, i) => f.p[at(f, 0.04 + i * 0.03)].clone())),
-    [ribbonFrames],
-  );
-
-  const glassMat = useMemo(() => {
-    const m = q.transmission
-      ? new THREE.MeshPhysicalMaterial({
-          color: pal.glass,
-          roughness: 0.08,
-          metalness: 0.1,
-          transmission: 0.96,
-          thickness: 1.4,
-          ior: 1.45,
-          attenuationColor: new THREE.Color(pal.attenuation),
-          attenuationDistance: 3.2,
-          clearcoat: 1,
-          clearcoatRoughness: 0.08,
-          envMapIntensity: pal.envIntensity,
-          flatShading: true,
-        })
-      : new THREE.MeshStandardMaterial({
-          color: pal.glass,
-          roughness: 0.16,
-          metalness: 0.65,
-          transparent: true,
-          opacity: theme === "dark" ? 0.5 : 0.42,
-          envMapIntensity: pal.envIntensity * 1.4,
-          flatShading: true,
-        });
-    return m;
-  }, [q.transmission, pal, theme]);
-  useEffect(() => () => glassMat.dispose(), [glassMat]);
-
-  // Soft contact shadow under the core (a radial gradient, so ribbons never cast odd shapes)
-  const shadowTex = useMemo(() => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 128;
-    const x = c.getContext("2d")!;
-    const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, "rgba(255,255,255,1)");
-    g.addColorStop(0.45, "rgba(255,255,255,0.45)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    x.fillStyle = g;
-    x.fillRect(0, 0, 128, 128);
-    return new THREE.CanvasTexture(c);
-  }, []);
-  useEffect(() => () => shadowTex.dispose(), [shadowTex]);
-
-  const coreGeo = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
-  const edgeGeo = useMemo(() => new THREE.EdgesGeometry(coreGeo, 1), [coreGeo]);
-  const glowMat = useMemo(() => {
-    const m = new THREE.ShaderMaterial({
-      uniforms: { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uI: { value: 0 } },
-      vertexShader: glowVertex,
-      fragmentShader: glowFragment,
-    });
-    m.toneMapped = false;
-    return m;
-     
-  }, []);
-  const shellMat = useMemo(() => {
-    const m = new THREE.ShaderMaterial({
-      uniforms: { uA: { value: new THREE.Color() }, uAlpha: { value: 0 }, uRect: shared.uRect, uFeather: shared.uFeather },
-      vertexShader: glowVertex,
-      fragmentShader: shellFragment,
-      transparent: true,
-      depthWrite: false,
-    });
-    m.toneMapped = false;
-    return m;
-  }, [shared]);
+  // Compile in the background: on a first visit this takes a second or more, and
+  // drawing straight away would freeze scrolling and clicks for that long.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    glowMat.uniforms.uA.value.set(pal.coreInnerA);
-    glowMat.uniforms.uB.value.set(pal.coreInnerB);
-    shellMat.uniforms.uA.value.set(pal.ribbonB);
-    shellMat.blending = pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
-    shellMat.needsUpdate = true;
-  }, [pal, glowMat, shellMat]);
+    let live = true;
+    gl.compileAsync(w.root, camera, world).then(() => {
+      if (!live) return;
+      setReady(true);
+      invalidate();
+    });
+    return () => {
+      live = false;
+    };
+  }, [w, gl, camera, world, invalidate]);
 
-  // Reduced motion renders on demand: redraw when the page scrolls or resizes
+  useEffect(() => {
+    const n = w.points.geometry.attributes.position.count;
+    w.points.geometry.setDrawRange(0, sparse ? n / 2 : n);
+  }, [w, sparse]);
+
+  // Reduced motion renders on demand: redraw when the page scrolls or the pointer moves
   useEffect(() => {
     if (!reduced) return;
     const go = () => invalidate();
@@ -282,46 +151,77 @@ export default function HeroWorld({ theme, tier, reduced, onFade }: Props) {
     };
   }, [reduced, invalidate]);
 
-  const clock = useRef({ start: -1, nextPulse: 0, pulseAt: -1, fade: 0, tilt: new THREE.Vector2(), first: true });
+  const mobile = size.width < 1024;
+  const radius = mobile ? CORE_RADIUS.mobile : CORE_RADIUS.desktop;
+  const entries = useMemo(() => entryPoints(radius), [radius]);
+
+  const clock = useRef({ t: 0, nextPulse: TIMING.introSeconds + 4, pulseAt: -1, fade: 0, tiltX: 0, tiltY: 0, first: true, frames: 0, span: 0, hold: 0, before: 0, slow: 0, warm: 0 });
   const tmp = useMemo(
-    () => ({ v: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(), ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc: new THREE.Vector2(), c: new THREE.Color() }),
+    () => ({ v: new THREE.Vector3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc: new THREE.Vector2() }),
     [],
   );
-  const hiValues = useRef([1, 1, 1, 1]);
+  const fine = useMemo(() => matchMedia("(pointer: fine)").matches, []);
 
-  useFrame((state, delta) => {
-    const g = root.current;
-    if (!g || !core.current) return;
+  useFrame((_, delta) => {
+    if (!ready) return;
+    const { u, root: g, core } = w;
     const st = scene.get();
     const c = clock.current;
-    const time = state.clock.elapsedTime;
-    if (c.start < 0) {
-      c.start = time;
-      c.nextPulse = TIMING.introSeconds + 4;
+    // Still invisible: introduce one object per frame, so the GPU never sets up all of them at once
+    if (c.warm < g.children.length) {
+      c.warm++;
+      g.children.forEach((o, i) => (o.visible = i < c.warm));
+      if (reduced) invalidate();
+      return;
     }
-    const t = time - c.start;
+    const dt = Math.min(delta, 0.1);
+    c.t += dt;
+    const t = c.t;
     const dpr = gl.getPixelRatio();
     const W = size.width, H = size.height;
-    const mobile = W < 1024;
+
+    // ── Adaptive quality: step down after 3 s of sustained slowness ──
+    if ((canStep || c.before > 0) && c.before >= 0 && !reduced && t > TIMING.introSeconds && delta < 0.25) {
+      if (c.hold > 0) c.hold -= delta;
+      else {
+        c.frames++;
+        c.span += delta;
+        if (c.span >= 1.5) {
+          const fps = c.frames / c.span;
+          const slow = fps < Math.min(60, st.refresh) * MIN_FPS_SHARE;
+          c.slow = slow ? c.slow + 1 : 0;
+          if (c.before && fps < c.before * 1.1) {
+            // The last step didn't help, so something else sets the pace (a battery
+            // saver, a busy computer): go back to the better picture and stay there
+            c.before = -1;
+            onStep(-1);
+          } else if (c.slow >= 2) {
+            c.before = fps;
+            c.slow = 0;
+            c.hold = 1;
+            onStep(1);
+          } else if (!slow) c.before = 0;
+          c.frames = c.span = 0;
+        }
+      }
+    }
 
     // ── Composition: anchor the core to the hero stage element ──
-    const el = st.stageEl;
     let fold = 0;
-    if (el) {
-      const r = el.getBoundingClientRect();
+    let unit = 1;
+    if (st.stageEl) {
+      const r = st.stageEl.getBoundingClientRect();
       fold = Math.min(1, Math.max(0, -r.top / (r.height * 0.85)));
       if (reduced) fold = fold > 0.5 ? 1 : 0;
       const cx = r.left + r.width * (mobile ? 0.5 : 0.56);
-      const cy = r.top + r.height * 0.5;
-      // Phase 3 continues this path into "How I ship"; for now the core folds in place.
+      const cy = r.top + r.height * (W < 640 ? 0.36 : mobile ? 0.42 : 0.5);
       g.position.set((cx / W - 0.5) * viewport.width, -(cy / H - 0.5) * viewport.height, 0);
-      const px = (mobile ? Math.min(r.width, r.height) / 6.4 : r.height / 6.8) * (viewport.height / H);
-      g.scale.setScalar(px * (1 - fold * 0.45));
+      unit = (mobile ? Math.min(r.width, r.height) / 6 : r.height / 6.8) * (viewport.height / H) * (1 - fold * 0.45);
+      g.scale.setScalar(unit);
     }
-    shared.uFold.value = fold;
+    u.uFold.value = fold;
 
-    // Fade in on first frames, out as the hero folds away
-    c.fade = Math.min(1, c.fade + delta / 0.7);
+    c.fade = Math.min(1, c.fade + dt / 0.7);
     onFade((reduced ? 1 : c.fade) * (1 - smooth(0.72, 1, fold)));
     if (c.first) {
       c.first = false;
@@ -329,61 +229,56 @@ export default function HeroWorld({ theme, tier, reduced, onFade }: Props) {
     }
 
     // Gentle parallax with the mouse (never under reduced motion or on touch)
-    const fine = !reduced && matchMedia("(pointer: fine)").matches;
-    const ptx = fine ? (st.pointer.x / W - 0.5) * 0.16 : 0;
-    const pty = fine ? (st.pointer.y / H - 0.5) * 0.1 : 0;
-    c.tilt.x += (pty - c.tilt.x) * 0.05;
-    c.tilt.y += (ptx - c.tilt.y) * 0.05;
-    g.rotation.set(0.08 + c.tilt.x, -0.18 + c.tilt.y, 0);
+    const par = fine && !reduced;
+    c.tiltX += ((par ? (st.pointer.y / H - 0.5) * 0.1 : 0) - c.tiltX) * 0.05;
+    c.tiltY += ((par ? (st.pointer.x / W - 0.5) * 0.16 : 0) - c.tiltY) * 0.05;
+    g.rotation.set(0.08 + c.tiltX, -0.18 + c.tiltY, 0);
 
     // ── Intro, flow and release pulses ──
     const intro = reduced ? 1 : Math.min(1, t / TIMING.introSeconds);
-    shared.uIntro.value = intro;
-    shared.uTime.value = reduced ? 2.2 : t;
     let phase = -1;
     if (!reduced) {
       if (t >= c.nextPulse && c.pulseAt < 0) c.pulseAt = t;
       if (c.pulseAt >= 0) {
         phase = (t - c.pulseAt) / TIMING.pulseSeconds;
         if (phase >= 1) {
-          phase = -1;
-          c.pulseAt = -1;
+          phase = c.pulseAt = -1;
           const [lo, hi] = TIMING.pulseEvery;
           c.nextPulse = t + lo + Math.random() * (hi - lo);
         }
       }
     }
-    shared.uPulse.value = phase;
-    shared.uPixelRatio.value = dpr;
-    shared.uSize.value = mobile ? 1.6 : 1.4;
+    u.uIntro.value = intro;
+    u.uTime.value = reduced ? 2.2 : t;
+    u.uPulse.value = u.uPhase.value = phase;
+    u.uPixelRatio.value = dpr;
+    u.uSize.value = (mobile ? 1.9 : 2.1) * (sparse ? 1.25 : 1);
+    u.uPx.value = (H * dpr) / (2 * Math.tan((CAMERA.fov * Math.PI) / 360));
+    u.uUnit.value = unit;
 
     // ── Core: lights up at the end of the intro, spins slowly, drag adds spin ──
-    const boost = phase >= 0 ? Math.sin(Math.min(1, phase * 3) * Math.PI) * 1.2 : 0;
-    const lit = (reduced ? 1 : smooth(0.62, 1, intro)) * pal.glow + boost;
-    glowMat.uniforms.uI.value = lit;
-    if (light.current) light.current.intensity = lit * 3;
-    const spin = st.spinVelocity;
-    core.current.rotation.y += (reduced ? 0 : TIMING.idleSpin * delta) + spin;
-    core.current.rotation.x = 0.35 + Math.sin(t * 0.3) * (reduced ? 0 : 0.06);
-    if (Math.abs(spin) > 1e-5) scene.mutate((s) => (s.spinVelocity *= 0.93));
-    const cs = smooth(0.5, 1, intro);
-    core.current.scale.setScalar(0.6 + cs * 0.4);
-    if (shell.current) {
-      shell.current.visible = phase >= 0;
-      shell.current.scale.setScalar(1.05 + (1 - Math.pow(1 - Math.max(0, phase), 2)) * 1.25);
-      shellMat.uniforms.uAlpha.value = phase >= 0 ? Math.pow(1 - phase, 1.6) * (theme === "dark" ? 0.7 : 0.45) : 0;
-    }
+    const lit = (reduced ? 1 : smooth(0.62, 1, intro)) * pal.glow + (phase >= 0 ? Math.sin(Math.min(1, phase * 3) * Math.PI) * 0.45 : 0);
+    u.uI.value = lit;
+    u.uHalo.value = lit * pal.halo * (1 - fold);
+    core.rotation.y += (reduced ? 0 : TIMING.idleSpin * dt) + st.spinVelocity;
+    core.rotation.x = 0.35 + (reduced ? 0 : Math.sin(t * 0.3) * 0.06);
+    if (Math.abs(st.spinVelocity) > 1e-5) scene.mutate((s) => (s.spinVelocity *= 0.93));
+    core.scale.setScalar(radius * (0.6 + 0.4 * smooth(0.5, 1, intro)));
+    u.uRadius.value = radius * 2.6;
+    g.updateMatrixWorld();
+    tmp.q.copy(core.quaternion).invert();
+    entries.forEach((e, i) => u.uEntry.value[i].copy(e).applyQuaternion(tmp.q));
+    u.uToWorld.value.setFromMatrix4(tmp.m.extractRotation(core.matrixWorld));
 
     // ── Pointer: ribbon-space position for bending, and hover hit-testing ──
-    g.updateMatrixWorld();
     const over = st.pointer.over;
-    shared.uPointerOn.value += ((over && !reduced ? 1 : 0) - shared.uPointerOn.value) * 0.08;
+    u.uPointerOn.value += ((over && !reduced ? 1 : 0) - u.uPointerOn.value) * 0.08;
     if (over) {
       tmp.ndc.set((st.pointer.x / W) * 2 - 1, -(st.pointer.y / H) * 2 + 1);
       tmp.ray.setFromCamera(tmp.ndc, camera);
-      if (tmp.ray.ray.intersectPlane(tmp.plane, tmp.v)) shared.uPointer.value.copy(g.worldToLocal(tmp.v));
+      if (tmp.ray.ray.intersectPlane(tmp.plane, tmp.v)) u.uPointer.value.copy(g.worldToLocal(tmp.v));
       let best = -1, bestD = 46;
-      samples.forEach((list, i) => {
+      hitSamples.forEach((list, i) => {
         for (const s of list) {
           tmp.v.copy(s).applyMatrix4(g.matrixWorld).project(camera);
           const d = Math.hypot((tmp.v.x * 0.5 + 0.5) * W - st.pointer.x, (-tmp.v.y * 0.5 + 0.5) * H - st.pointer.y);
@@ -399,84 +294,23 @@ export default function HeroWorld({ theme, tier, reduced, onFade }: Props) {
 
     // Ribbon emphasis
     const focus = focusedRibbon(scene.get());
-    ribbons.forEach((rb, i) => {
-      const target = focus === null ? 1 : i === focus ? 1.8 : 0.28;
-      hiValues.current[i] += (target - hiValues.current[i]) * 0.12;
-      (rb.material as THREE.ShaderMaterial).uniforms.uHi.value = hiValues.current[i];
-    });
-
-    // Text mask in drawing-buffer pixels
-    const te = st.textEl;
-    if (te) {
-      const r = te.getBoundingClientRect();
-      const pad = 16;
-      // Desktop: the whole column left of the text's right edge. Mobile: the text block.
-      const x0 = mobile ? r.left - pad : -1e5;
-      const top = mobile ? r.top - pad : -1e5;
-      const bottom = mobile ? r.bottom + pad : 1e5;
-      shared.uRect.value.set(x0 * dpr, (H - bottom) * dpr, (r.right + pad) * dpr, (H - top) * dpr);
-      shared.uFeather.value = (mobile ? 40 : 90) * dpr;
+    for (let i = 0; i < 4; i++) {
+      const v = u.uHi.value.getComponent(i);
+      u.uHi.value.setComponent(i, v + ((focus === null ? 1 : i === focus ? 1.8 : 0.28) - v) * (reduced ? 1 : 0.12));
     }
 
-    // ── Team nodes follow the same wave as the ribbon points ──
-    const inst = nodes.current;
-    if (inst) {
-      const tr = te?.getBoundingClientRect();
-      nodeData.forEach((nd, i) => {
-        const taper = Math.pow(1 - nd.t, 1.2);
-        const wave = Math.sin(nd.t * 18 - shared.uTime.value * TIMING.flowSpeed + nd.seed * 0.8);
-        tmp.v.copy(nd.base).addScaledVector(nd.roll, wave * 0.5 * taper);
-        const k0 = Math.min(1, Math.max(0, intro * 1.7 - (1 - nd.t) * 0.7));
-        const k = k0 * k0 * (3 - 2 * k0);
-        tmp.v.lerpVectors(nd.scatter, tmp.v, k);
-        tmp.v.multiplyScalar(1 - fold * fold * 0.96);
-        const hi = hiValues.current[nd.w];
-        let scale = (0.6 + 0.4 * k) * (0.85 + Math.min(hi, 1.6) * 0.25) * (hi < 0.6 ? 0.7 : 1) * (1 - fold * 0.9);
-        if (tr) {
-          // hide nodes that would sit behind the text
-          const w = tmp.s.copy(tmp.v).applyMatrix4(g.matrixWorld).project(camera);
-          const sx = (w.x * 0.5 + 0.5) * W, sy = (-w.y * 0.5 + 0.5) * H;
-          const dx = Math.max((mobile ? tr.left : -1e5) - 24 - sx, sx - tr.right - 24, 0), dy = mobile ? Math.max(tr.top - 24 - sy, sy - tr.bottom - 24, 0) : 0;
-          scale *= smooth(0, 70, Math.hypot(dx, dy));
-        }
-        tmp.m.compose(tmp.v, tmp.q, tmp.s.setScalar(scale));
-        inst.setMatrixAt(i, tmp.m);
-        tmp.c.set(pal.nodes[nd.w % 2]).multiplyScalar((theme === "dark" ? 1.15 : 0.85) * Math.max(0.35, Math.min(hi, 1.4)));
-        inst.setColorAt(i, tmp.c);
-      });
-      inst.instanceMatrix.needsUpdate = true;
-      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    // Text mask in drawing-buffer pixels. Desktop: everything left of the text's
+    // right edge. Tablet and phone: the text block itself.
+    if (st.textEl) {
+      const r = st.textEl.getBoundingClientRect();
+      const pad = 16;
+      const x0 = mobile ? r.left - pad : -1e5;
+      const top = mobile ? r.top - pad : -1e5;
+      const bottom = mobile ? r.bottom + 4 : 1e5;
+      u.uRect.value.set(x0 * dpr, (H - bottom) * dpr, (r.right + pad) * dpr, (H - top) * dpr);
+      u.uFeather.value = (mobile ? 40 : 90) * dpr;
     }
   });
 
-  return (
-    <group ref={root}>
-      {ribbons.map((r, i) => (
-        <primitive key={`${i}-${r.uuid}`} object={r} />
-      ))}
-      <instancedMesh ref={nodes} args={[undefined, undefined, WORKSTREAMS * NODES_PER_STREAM]} frustumCulled={false}>
-        <icosahedronGeometry args={[0.05, 1]} />
-        <meshBasicMaterial toneMapped={false} />
-      </instancedMesh>
-      <group ref={core}>
-        <mesh geometry={coreGeo} material={glassMat} />
-        <lineSegments geometry={edgeGeo}>
-          <lineBasicMaterial color={pal.edges} transparent opacity={theme === "dark" ? 0.35 : 0.5} toneMapped={false} />
-        </lineSegments>
-        <mesh material={glowMat}>
-          <icosahedronGeometry args={[0.36, 4]} />
-        </mesh>
-      </group>
-      <mesh ref={shell} material={shellMat} visible={false}>
-        <sphereGeometry args={[1, 48, 48]} />
-      </mesh>
-      <pointLight ref={light} color={pal.ribbonB} intensity={0} distance={6} decay={2} />
-      {q.shadows && (
-        <mesh position={[0, -1.5, 0]} rotation-x={-Math.PI / 2} renderOrder={-1}>
-          <planeGeometry args={[3.6, 3.6]} />
-          <meshBasicMaterial map={shadowTex} transparent depthWrite={false} opacity={pal.shadowOpacity} color={theme === "dark" ? "#000000" : "#1e293b"} toneMapped={false} />
-        </mesh>
-      )}
-    </group>
-  );
+  return ready ? <primitive object={w.root} /> : null;
 }

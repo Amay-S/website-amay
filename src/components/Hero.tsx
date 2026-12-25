@@ -11,7 +11,7 @@ import { Container, ExternalLink, GitHubIcon, LinkedInIcon, btnPrimary, btnSecon
  */
 export default function Hero() {
   return (
-    <section id="top" aria-label="Introduction" className="relative pt-24 sm:pt-28 short:pt-20 lg:flex lg:min-h-[100svh] lg:items-center lg:pt-16">
+    <section id="top" aria-label="Introduction" className="relative pt-20 sm:pt-28 short:pt-20 lg:flex lg:min-h-[100svh] lg:items-center lg:pt-16">
       <Container className="grid items-center gap-2 short:grid-cols-12 lg:grid-cols-12 lg:gap-6">
         <div id="hero-text" className="relative flex min-w-0 flex-col items-start short:col-span-7 lg:col-span-5 lg:py-24 lg:short:py-4">
           <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface/80 px-3 py-1.5 text-xs font-medium text-fg-muted shadow-sm backdrop-blur">
@@ -21,15 +21,15 @@ export default function Hero() {
             </span>
           </p>
 
-          <h1 className="mt-6 font-display text-display font-semibold text-fg short:mt-3 short:text-[2.5rem]">{hero.name}</h1>
+          <h1 className="mt-4 sm:mt-6 font-display text-display font-semibold text-fg short:mt-3 short:text-[2.5rem]">{hero.name}</h1>
 
-          <p className="mt-5 max-w-[24ch] short:mt-2 short:text-xl font-display text-[clamp(1.35rem,1.05rem+1.2vw,2rem)] font-medium leading-snug tracking-tight text-fg">
+          <p className="mt-3 max-w-[24ch] sm:mt-5 short:mt-2 short:text-xl font-display text-[clamp(1.35rem,1.05rem+1.2vw,2rem)] font-medium leading-snug tracking-tight text-fg">
             I turn product vision into reliable, shipped <span className="text-gradient">AI and FinOps software.</span>
           </p>
 
-          <p className="mt-5 max-w-[52ch] text-lead text-fg-muted short:order-last">{hero.intro}</p>
+          <p className="mt-3 max-w-[52ch] text-base text-fg-muted sm:mt-5 sm:text-lead short:order-last">{hero.intro}</p>
 
-          <div className="mt-8 flex flex-wrap gap-3 short:mt-4">
+          <div className="mt-5 flex flex-wrap gap-3 sm:mt-8 short:mt-4">
             <Link href="/#contact" className={btnPrimary}>
               Get in touch
               <ArrowRight className="h-4 w-4" aria-hidden />
@@ -40,7 +40,7 @@ export default function Hero() {
             </a>
           </div>
 
-          <ul className="mt-8 flex flex-wrap items-center gap-x-5 short:mt-3 gap-y-2 text-sm text-fg-muted">
+          <ul className="mt-2 flex flex-wrap items-center gap-x-5 sm:mt-8 short:mt-3 gap-y-2 text-sm text-fg-muted">
             <li className="flex items-center gap-1.5">
               <MapPin className="h-4 w-4" aria-hidden />
               {hero.location.replace(", USA", "")}

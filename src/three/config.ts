@@ -3,34 +3,39 @@
  * Tweak values here rather than in the scene components.
  */
 
-export type Tier = "high" | "medium" | "low";
 export type ThemeName = "dark" | "light";
 
-export const QUALITY: Record<
-  Tier,
-  { pointsPerRibbon: number; dpr: [number, number]; bloom: boolean; transmission: boolean; shadows: boolean }
-> = {
-  high: { pointsPerRibbon: 7000, dpr: [1, 2], bloom: true, transmission: true, shadows: true },
-  medium: { pointsPerRibbon: 4000, dpr: [1, 1.5], bloom: true, transmission: false, shadows: true },
-  low: { pointsPerRibbon: 2000, dpr: [1, 1.25], bloom: false, transmission: false, shadows: false },
+/**
+ * Quality only ever changes resolution and, as a last resort, ribbon density.
+ * Glass, glow and nodes look the same at every level, nothing recompiles, and
+ * it settles for good, so the picture never flickers between levels.
+ */
+export type Quality = {
+  rows: number; // threads across a ribbon
+  cols: number; // points along a ribbon
+  /** Pixel ratios to try, best first. The last one is the floor. */
+  dpr: number[];
 };
 
-/** Starting tier from the screen size; the performance monitor then adapts it. */
-export function initialTier(width: number): Tier {
-  if (width < 640) return "low";
-  if (width < 1024) return "medium";
-  return "high";
+export function qualityFor(width: number, deviceRatio: number): Quality {
+  const levels = (list: number[]) => [...new Set(list.map((r) => Math.min(r, Math.max(1, deviceRatio))))];
+  if (width < 640) return { rows: 19, cols: 300, dpr: levels([1.5]) };
+  if (width < 1024) return { rows: 25, cols: 400, dpr: levels([2, 1.75, 1.5]) };
+  return { rows: 31, cols: 500, dpr: levels([2, 1.75, 1.5]) };
 }
 
-/** Phones cap pixel ratio lower. */
-export const MOBILE_DPR_CAP = 1.5;
+/** Below this share of the achievable frame rate (at most 60), the scene steps down one level. */
+export const MIN_FPS_SHARE = 0.87;
+
+/** Core size relative to the scene. Desktop is 20% larger. */
+export const CORE_RADIUS = { mobile: 1.1, desktop: 1.2 };
 
 export const CAMERA = { fov: 35, z: 10 };
 
 export const TIMING = {
   introSeconds: 2.5,
   pulseEvery: [6, 8] as [number, number],
-  pulseSeconds: 1.4,
+  pulseSeconds: 1.1,
   idleSpin: 0.12, // core rotation, rad/s
   flowSpeed: 1.6, // ribbon wave speed
 };
@@ -42,58 +47,55 @@ export const NODES_PER_STREAM = 10;
 export const PALETTE: Record<
   ThemeName,
   {
-    ribbonA: string; // far end of a ribbon
-    ribbonB: string; // near the core
+    bg: string;
+    ribbonA: string; // back of a ribbon, far end
+    ribbonB: string; // face of a ribbon, near the core
     crest: number; // brightness added on wave crests
     nodes: [string, string];
-    coreInnerA: string;
-    coreInnerB: string;
+    coreA: string; // outer inner-light
+    coreB: string; // body of the inner light (its centre is white)
     glass: string;
-    attenuation: string;
-    edges: string;
     additive: boolean;
-    bloom: number;
+    halo: number;
+    ring: number;
     shadowOpacity: number;
     fogFar: number;
-    envIntensity: number;
     alphaMul: number;
     glow: number;
   }
 > = {
   dark: {
+    bg: "#09090b",
     ribbonA: "#2563eb",
     ribbonB: "#22d3ee",
-    crest: 0.55,
+    crest: 0.7,
     nodes: ["#60a5fa", "#22d3ee"],
-    coreInnerA: "#2563eb",
-    coreInnerB: "#22d3ee",
-    glass: "#566280",
-    attenuation: "#60a5fa",
-    edges: "#60a5fa",
+    coreA: "#2563eb",
+    coreB: "#22d3ee",
+    glass: "#8fa3c8",
     additive: true,
-    bloom: 0.9,
+    halo: 1,
+    ring: 0.6,
     shadowOpacity: 0.55,
     fogFar: 22,
-    envIntensity: 1,
     alphaMul: 1,
-    glow: 2,
+    glow: 1,
   },
   light: {
+    bg: "#f8f8f9",
     ribbonA: "#1d4ed8",
-    ribbonB: "#0e7490",
-    crest: 0.25,
+    ribbonB: "#0891b2",
+    crest: 0.1,
     nodes: ["#2563eb", "#0e7490"],
-    coreInnerA: "#2563eb",
-    coreInnerB: "#22d3ee",
-    glass: "#dfe6f2",
-    attenuation: "#93c5fd",
-    edges: "#2563eb",
+    coreA: "#2563eb",
+    coreB: "#22d3ee",
+    glass: "#e6eefb",
     additive: false,
-    bloom: 0.35,
-    shadowOpacity: 0.3,
+    halo: 0.55,
+    ring: 0.32,
+    shadowOpacity: 0.16,
     fogFar: 26,
-    envIntensity: 1.4,
-    alphaMul: 2.4,
-    glow: 1.15,
+    alphaMul: 1.15,
+    glow: 1,
   },
 };

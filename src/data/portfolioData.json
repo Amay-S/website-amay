@@ -258,7 +258,6 @@
       "subtitle": "Delivery analytics & AI assistant",
       "dates": "Oct 2026",
       "association": "Finomics",
-      "role": "Product owner and builder: defined the requirements, designed the experience and built the app end to end.",
       "bullets": [
         "Designed and built an internal web app that gives engineering and leadership one live view of delivery, replacing sprint reports that were put together by hand.",
         "Sprint reporting, velocity trends, forecasting and roadmap views in one place.",
@@ -282,7 +281,6 @@
       "subtitle": "Email campaign platform",
       "dates": "Sep 2026",
       "association": "Finomics",
-      "role": "Owner end to end: requirements, architecture, send safeguards and testing.",
       "bullets": [
         "Owned an internal platform for composing and sending newsletters and targeted announcements, end to end from requirements and architecture through testing.",
         "Newsletter builder and one-off sender, with previews and saved drafts.",
@@ -306,7 +304,6 @@
       "subtitle": "AWS NLP pipeline",
       "dates": "Jan 2026 – Feb 2026",
       "association": "",
-      "role": "Designed and built the pipeline, the data model and the security documentation.",
       "bullets": [
         "Architected and engineered an end-to-end NLP data pipeline on AWS to analyze medical datasets using Amazon Comprehend.",
         "Automated data ingestion workflows by uploading datasets to Amazon S3 via the AWS CLI, processing and structuring the outputs into standardized JSON payloads, and storing results in DynamoDB for low-latency querying.",
@@ -329,7 +326,6 @@
       "subtitle": "Generative AI & RAG",
       "dates": "Mar 2025 – Apr 2025",
       "association": "Toronto Metropolitan University",
-      "role": "Product lead: wrote the PRD, defined the scope and designed the data ingestion and access model.",
       "bullets": [
         "Authored a comprehensive Product Requirement Document (PRD) and defined the feature scope to build a compliance chatbot utilizing Retrieval-Augmented Generation (RAG) through Amazon Q Business to deliver country-specific forestry regulation insights.",
         "Designed the underlying data ingestion architecture, utilizing Amazon S3 as a scalable data lake to centralize, version, and manage cross-border compliance documentation.",
@@ -351,7 +347,6 @@
       "subtitle": "Data mining & machine learning",
       "dates": "Nov 2024 – Dec 2024",
       "association": "Toronto Metropolitan University",
-      "role": "Led the full data lifecycle, from evaluation metrics through model validation and reporting.",
       "bullets": [
         "Managed the full data lifecycle for a predictive machine learning model to estimate predictions in the Obesity dataset, from establishing initial evaluation metrics to executing feature prioritization and selecting core algorithms.",
         "Spearheaded data preprocessing workflows, feature selection, missing value imputation, and Principal Component Analysis (PCA) to streamline high-dimensional datasets while documenting feature importance scores.",
@@ -374,7 +369,6 @@
       "subtitle": "Big data engineering",
       "dates": "Sep 2024 – Oct 2024",
       "association": "Toronto Metropolitan University",
-      "role": "Wrote the technical specification and built the cluster and the transformation logic.",
       "bullets": [
         "Developed a comprehensive technical specification layout to build a scalable, end-to-end ETL pipeline, configuring a multi-node Apache Hadoop cluster on Oracle Virtual Machines to process large-scale wood product datasets.",
         "Engineered robust PySpark transformation logic to convert raw datasets into highly optimized, compressed Apache Parquet columnar formats within HDFS.",
@@ -398,7 +392,6 @@
       "subtitle": "University web application",
       "dates": "Sep 2023 – Dec 2023",
       "association": "Toronto Metropolitan University",
-      "role": "Designed and developed the web application.",
       "bullets": [
         "Designed and developed the “TMU Guide” web application for Toronto Metropolitan University, where students can access all the programs, events, news, and other info that the university has to offer within one platform.",
         "Integrated a unique feature called “WIZARD” that assists students in navigating news, events, and detailed information about clubs, departments, offices, and offerings by processing user queries and providing relevant links or data.",
