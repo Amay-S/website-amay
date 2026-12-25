@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 import type { CareerData } from "@/three/projects/career";
 import { draftMark } from "./draft";
 import { demoButtonPlain } from "./projects/DemoFrame";
-import { useDemo, usePreview } from "./projects/useDemo";
+import { useDemo } from "./projects/useDemo";
 import { Section, Signal, cx } from "./ui";
 
 const roles = site.experience;
@@ -18,34 +18,29 @@ const ordered = roles.map((r) => {
 });
 const TOP = 4;
 
-/** Two stations on a track. Each achievement is real text with a module that locks into the core. */
+/** Two stations on a track. Each achievement is real text with a module in the ring around the core; all start locked in. */
 export default function Experience() {
   const [role, setRole] = useState(0);
-  const [locked, setLocked] = useState<number[][]>(roles.map(() => []));
+  const [locked, setLocked] = useState<number[][]>(roles.map((r) => [...r.bullets.keys()]));
   const [all, setAll] = useState(roles.map(() => false));
   const [hot, setHot] = useState<number | null>(null);
   const [said, setSaid] = useState("");
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const strip = useRef<HTMLDivElement>(null);
 
   const mine = locked[role], total = ordered[role].length, full = mine.length === total;
-  const { mode, live, area, signal, label, later, stop } = useDemo(
+  const { mode, area, signal, label } = useDemo(
     "experience", 2 + Math.max(...ordered.map((x) => x.length)),
     { role, locked: ordered[role].map((_, i) => mine.includes(i)), hot } satisfies CareerData,
     "experience",
   );
 
   const lock = (r: number, next: number[]) => setLocked((now) => now.map((x, i) => (i === r ? next : x)));
-  // A first module locks in by itself, to show what the list does
-  usePreview(live, strip, () => {}, () => later(1100, () => setLocked((now) => (now[0].length ? now : now.map((x, i) => (i === 0 ? [0] : x))))));
 
   function choose(i: number) {
-    stop();
     setHot(null);
     setRole(i);
   }
   function toggle(i: number) {
-    stop();
     const next = mine.includes(i) ? mine.filter((x) => x !== i) : [...mine, i];
     lock(role, next);
     setSaid(next.length === total ? "All achievements locked in." : `${next.length} of ${total} locked in.`);
@@ -73,7 +68,7 @@ export default function Experience() {
 
       <div ref={area} data-section="area" className="relative">
         {/* The track. The core docks above the chosen station */}
-        <div ref={strip} className={cx("relative", mode === "css" ? "h-6" : "h-[13.5rem] short:h-[11rem] lg:h-[18rem]")}>
+        <div className={cx("relative", mode === "css" ? "h-6" : "h-[13.5rem] short:h-[11rem] lg:h-[18rem]")}>
           <div
             ref={signal}
             aria-hidden
@@ -149,7 +144,7 @@ export default function Experience() {
                 <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
                   <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     <p className="text-sm text-fg-muted">
-                      <span className={draftMark}>Select an achievement to lock its module into the core.</span>
+                      <span className={draftMark}>Select an achievement to release its module or lock it back in.</span>
                     </p>
                     <p data-section="count" className={cx("text-sm font-semibold", open && full ? "text-success" : "text-fg")}>
                       <span className={draftMark}>{locked[k].length === r.bullets.length ? "All locked in" : `${locked[k].length} of ${r.bullets.length} locked in`}</span>
@@ -193,14 +188,13 @@ export default function Experience() {
                     <button
                       type="button"
                       onClick={() => {
-                        stop();
                         lock(k, full ? [] : [...r.bullets.keys()]);
                         setSaid(full ? "Modules released." : "All achievements locked in.");
                       }}
                       className={demoButtonPlain}
                     >
                       {full ? <RotateCcw className="h-3.5 w-3.5" aria-hidden /> : <Lock className="h-3.5 w-3.5" aria-hidden />}
-                      <span className={draftMark}>{full ? "Reset" : "Lock all in"}</span>
+                      <span className={draftMark}>{full ? "Release all" : "Lock all in"}</span>
                     </button>
                   </div>
                 </div>

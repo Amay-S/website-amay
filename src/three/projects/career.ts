@@ -34,8 +34,9 @@ export function createCareer(shared: Record<string, THREE.IUniform>): DemoScene 
     };
     if (role !== d.role) {
       role = d.role;
-      mods.forEach((m) => Object.assign(m, { go: 0, set: 0 }));
-      count = 0;
+      // What is already locked in starts in the ring, not flying to it
+      mods.forEach((m, i) => (m.go = m.set = d.locked[i] ? 1 : 0));
+      count = d.locked.filter(Boolean).length;
     }
 
     // Track: two rails seen from slightly above, sleepers, and a platform under each station
@@ -90,7 +91,7 @@ export function createCareer(shared: Record<string, THREE.IUniform>): DemoScene 
       } else q.copy(rest);
       if (!row && go < 1) return;
       const flash = Math.sin(Math.min(1, m.set * 1.4) * Math.PI) * 0.6;
-      kit.block(p, q, w + (tangent * r - w) * go, w * 0.62 + (0.32 * r - w * 0.62) * go, w * 0.62 + (0.3 * r - w * 0.62) * go, go >= 1 ? 0.25 + 0.75 * show : 1, 0.34 + go * 0.36 + m.hot * 0.5 + flash, out.ready * go);
+      kit.block(p, q, w + (tangent * r - w) * go, w * 0.62 + (0.32 * r - w * 0.62) * go, w * 0.62 + (0.3 * r - w * 0.62) * go, go >= 1 ? show : 1, 0.34 + go * 0.36 + m.hot * 0.5 + flash, out.ready * go);
       if (go > 0 && go < 1) kit.glow(p, r * 0.7, Math.sin(go * Math.PI) * 0.4);
       if (go >= 1) kit.link(a.copy(b).sub(c).multiplyScalar(0.62).add(c), b, 0.05, (0.35 + m.hot * 0.6) * show, 0, f.reduced ? 0.95 : (kit.time * 0.7 + i * 0.2) % 1);
     });

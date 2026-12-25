@@ -154,7 +154,7 @@ export function Console({
   return (
     <div className={cx("panel relative rounded-3xl", className)}>
       <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3.5 sm:px-6">
-        <p className="flex min-w-0 items-center gap-2.5 truncate text-sm font-semibold text-fg">
+        <p className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-fg">
           <span aria-hidden className="h-4 w-1 shrink-0 rounded-full bg-gradient-to-b from-accent to-accent-2" />
           {title}
         </p>

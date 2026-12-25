@@ -1,8 +1,9 @@
 "use client";
 
-import { Blocks, BrainCircuit, CloudCog, Milestone, Plug, RefreshCw } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Blocks, BrainCircuit, CloudCog, Milestone, Pause, Play, Plug, RefreshCw } from "lucide-react";
+import { Fragment, useEffect } from "react";
 import { hero } from "@/lib/site";
+import { useAutoAdvance } from "@/lib/useAutoAdvance";
 import { panelsLayout } from "@/three/projects/panels";
 import { draftMark } from "./draft";
 import { useDemo } from "./projects/useDemo";
@@ -20,9 +21,12 @@ const LINES = [
 /** Without 3D, a plain icon stands in for each model. */
 const ICONS = [CloudCog, BrainCircuit, RefreshCw, Milestone, Plug, Blocks];
 
+/** How long each focus area stays chosen before the next one steps forward. */
+const STEP_MS = 2500;
+
 /** The focus areas as six glass panels around the core. The panels are buttons; the scene draws them. */
 export default function FocusArc() {
-  const [pick, setPick] = useState(0);
+  const { index: pick, setIndex: setPick, paused, reduced, userPaused, toggleUserPaused, containerProps } = useAutoAdvance(hero.focusAreas.length);
   const { mode, area, signal, box, label, put } = useDemo("about", hero.focusAreas.length, { pick }, "about");
   const m = panelsLayout(box.w, box.h, mode === "css"), flat = mode === "css";
 
@@ -32,12 +36,33 @@ export default function FocusArc() {
     hero.focusAreas.forEach((_, i) => put(i, l.panel(i).x, l.panel(i).y));
   }, [flat, box, put]);
 
+  // Pointing at a panel holds it. The rest of the area does not, or a resting mouse would stop the tour
+  const { ref: tour, onPointerEnter, onPointerLeave, onFocus, onBlur } = containerProps;
+  const moving = !paused && mode !== "wait";
+  useEffect(() => {
+    if (!moving) return;
+    const t = window.setTimeout(() => setPick((pick + 1) % hero.focusAreas.length), STEP_MS);
+    return () => clearTimeout(t);
+  }, [moving, pick, setPick]);
+
   return (
-    <div>
-      <h3 id="focus-title" className="label text-fg-subtle">
-        Focus areas
-      </h3>
-      <div ref={area} role="group" aria-labelledby="focus-title" data-section="area" className={cx("relative mt-5 select-none", flat ? "demo-css h-[19rem] sm:h-[13rem] lg:h-[15rem]" : "h-[25.5rem] sm:h-[24rem] short:h-[19.5rem] lg:h-[29rem]")}>
+    <div ref={tour}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 id="focus-title" className="label text-fg-subtle">
+          Focus areas
+        </h3>
+        {!reduced && (
+          <button
+            type="button"
+            onClick={toggleUserPaused}
+            aria-label={userPaused ? "Play focus areas" : "Pause focus areas"}
+            className="-my-3 grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-fg-muted transition-colors hover:border-border-strong hover:text-fg lg:-my-2 lg:h-8 lg:w-8"
+          >
+            {userPaused ? <Play className="h-3.5 w-3.5" aria-hidden /> : <Pause className="h-3.5 w-3.5" aria-hidden />}
+          </button>
+        )}
+      </div>
+      <div ref={area} onFocus={onFocus} onBlur={onBlur} role="group" aria-labelledby="focus-title" data-section="area" className={cx("relative mt-5 select-none", flat ? "demo-css h-[19rem] sm:h-[13rem] lg:h-[15rem]" : "h-[25.5rem] sm:h-[24rem] short:h-[19.5rem] lg:h-[29rem]")}>
         {hero.focusAreas.map((x, i) => {
           const Icon = ICONS[i];
           return (
@@ -47,6 +72,8 @@ export default function FocusArc() {
               type="button"
               aria-pressed={pick === i}
               onClick={() => setPick(i)}
+              onPointerEnter={onPointerEnter}
+              onPointerLeave={onPointerLeave}
               data-tone={pick === i ? "on" : undefined}
               style={{ width: m.pw, height: m.ph, opacity: 0 }}
               className={cx(
@@ -65,7 +92,7 @@ export default function FocusArc() {
         {/* Where the core docks */}
         <div ref={signal} aria-hidden data-section="dock" className={cx("pointer-events-none absolute bottom-2 left-1/2 short:bottom-0 h-[5.6rem] w-[5.6rem] -translate-x-1/2 short:h-16 short:w-16 lg:bottom-4 lg:h-[9rem] lg:w-[9rem]", flat && "hidden")} />
       </div>
-      <p aria-live="polite" data-section="line" className="mx-auto mt-3 min-h-[3.2em] max-w-[60ch] text-center leading-relaxed text-fg-muted sm:min-h-0">
+      <p aria-live={moving ? "off" : "polite"} data-section="line" className="mx-auto mt-3 min-h-[3.2em] max-w-[60ch] text-center leading-relaxed text-fg-muted sm:min-h-0">
         <span className="sr-only">{hero.focusAreas[pick]}: </span>
         <span className={draftMark}>{LINES[pick]}</span>
       </p>
