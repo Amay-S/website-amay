@@ -2,12 +2,6 @@ import type { Project } from "@/lib/site";
 import SprintBoard from "./SprintBoard";
 import { btnPrimary } from "./ui";
 
-/**
- * DRAFT, waiting for Amay's approval. Shown while developing only, never in the built
- * site. Once approved, move it to portfolioData.json and drop the condition below.
- */
-const PROBLEM_DRAFT = "Sprint reports were put together by hand, and engineering and leadership had no single live view of delivery.";
-
 /** The PMO Tracker case study: problem, role, how it worked (with the interactive board), result, stack. */
 export default function PmoTracker({ project: p }: { project: Project }) {
   const [summary, ...parts] = p.bullets;
@@ -27,14 +21,10 @@ export default function PmoTracker({ project: p }: { project: Project }) {
           </h3>
         </header>
         <div className="space-y-5">
-          {process.env.NODE_ENV === "development" && (
-            <div className="rounded-lg outline-1 outline-offset-8 outline-dashed outline-warning">
-              <h4 className="label text-fg-subtle">
-                Problem <span className="text-warning">(draft for approval, not on the site)</span>
-              </h4>
-              <p className="mt-2 leading-relaxed text-fg">{PROBLEM_DRAFT}</p>
-            </div>
-          )}
+          <div>
+            <h4 className="label text-fg-subtle">Problem</h4>
+            <p className="mt-2 leading-relaxed text-fg">{p.problem}</p>
+          </div>
           <div>
             <h4 className="label text-fg-subtle">My role</h4>
             <p className="mt-2 leading-relaxed text-fg">{p.role}</p>

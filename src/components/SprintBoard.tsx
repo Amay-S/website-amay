@@ -5,13 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Board, COLUMNS, columnAt, columnX, DONE, doneCount, measure, moved, places, START, TASKS } from "@/three/board";
 import { PMO } from "@/three/config";
 import { scene, useScene } from "@/three/store";
+import { useDrag } from "@/lib/useDrag";
 import { cx } from "./ui";
 
 const NONE = TASKS.map(() => false), ALL = TASKS.map(() => true);
 /** The opening finishes the sprint, a step at a time: card numbers in the order they move. */
 const FINISH = [3, 5, 6, 4, 7, 5, 6, 7, 6, 7];
-
-type Drag = { card: number; startX: number; startY: number; fromX: number; fromY: number; on: boolean };
 
 /**
  * The interactive sprint board. The cards are ordinary buttons, so mouse, touch and
@@ -31,9 +30,7 @@ export default function SprintBoard() {
   const signal = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
   const heads = useRef<(HTMLParagraphElement | null)[]>([]);
-  const press = useRef<Drag | null>(null);
   const now = useRef(TASKS.map(() => ({ x: 0, y: 0 })));
-  const dragged = useRef(false);
   const timers = useRef<number[]>([]);
 
   // A card counts once it has been sorted into its column
@@ -86,7 +83,7 @@ export default function SprintBoard() {
   // The opening plays once, when the board is first in view: scattered, sorted, finished, ready
   useEffect(() => {
     if (!live || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const wait = window.setTimeout(() => !press.current && setLoose(ALL), 0);
+    const wait = window.setTimeout(() => setLoose(ALL), 0);
     const io = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return;
@@ -122,34 +119,25 @@ export default function SprintBoard() {
     sort(650);
   }
 
-  // Pick the card up where it is now, even mid-flight
-  function onPointerDown(e: React.PointerEvent<HTMLButtonElement>, card: number) {
-    dragged.current = false;
-    if (e.button !== 0 || !e.isPrimary) return;
-    const { x, y } = now.current[card];
-    press.current = { card, startX: e.clientX, startY: e.clientY, fromX: x, fromY: y, on: false };
-  }
-  function onPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
-    const p = press.current;
-    if (!p) return;
-    const dx = e.clientX - p.startX, dy = e.clientY - p.startY;
-    if (!p.on) {
-      if (Math.hypot(dx, dy) < 6) return;
-      p.on = dragged.current = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      stop();
-    }
+  // A card is picked up where it is now, even mid-flight
+  const from = useRef({ x: 0, y: 0 });
+  const held = (card: number, by: { x: number; y: number }) => {
     // The scene draws the board slightly smaller, so a pixel on screen is a little more on the board
-    const scale = live ? PMO.scale : 1;
-    const m = measure(box.w, box.h), x = p.fromX + dx / scale, y = Math.min(m.h, Math.max(0, p.fromY + dy / scale));
-    setDrag({ card: p.card, x, y, over: columnAt(m, x) });
-  }
-  function onPointerEnd(drop: boolean) {
-    const p = press.current;
-    press.current = null;
-    if (p?.on && drag && drop) move(p.card, drag.over);
-    setDrag(null);
-  }
+    const scale = live ? PMO.scale : 1, m = measure(box.w, box.h), x = from.current.x + by.x / scale;
+    return { card, x, y: Math.min(m.h, Math.max(0, from.current.y + by.y / scale)), over: columnAt(m, x) };
+  };
+  const { bind, dragged } = useDrag({
+    onStart(card) {
+      from.current = now.current[card];
+      stop();
+    },
+    onMove: (card, by) => setDrag(held(card, by)),
+    onDrop(card, by) {
+      setDrag(null);
+      move(card, held(card, by).over);
+    },
+    onCancel: () => setDrag(null),
+  });
 
   return (
     <div className="grid gap-x-8 gap-y-3 short:grid-cols-[minmax(0,1fr)_12rem] lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-12">
@@ -207,10 +195,7 @@ export default function SprintBoard() {
                   e.preventDefault();
                   move(i, Math.min(DONE, Math.max(0, board.cols[i] + step)));
                 }}
-                onPointerDown={(e) => onPointerDown(e, i)}
-                onPointerMove={onPointerMove}
-                onPointerUp={() => onPointerEnd(true)}
-                onPointerCancel={() => onPointerEnd(false)}
+                {...bind(i)}
                 onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
                 onPointerLeave={() => setHover(null)}
                 style={{ width: size.cardW || undefined, height: size.cardH, visibility: "hidden" }}

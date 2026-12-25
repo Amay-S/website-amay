@@ -69,16 +69,16 @@
       "current": true,
       "bullets": [
         "Led a 20-person full-stack AI team to deliver an AI assistant end to end in 30 days, now live for multiple clients, with recommendations, budgeting, forecasting and leadership-ready reports.",
-        "Restricted data and actions by user role across 50 modules by designing the assistant’s UX, architecture and access controls.",
-        "Replaced a client’s Coupa contract management tool by architecting an end-to-end module and leading 2 engineers to build it.",
-        "Designed and built Finomics Tracker (React, Node.js, AWS), replacing Power BI dashboards and manual sprint reports with one live view of delivery for engineering and leadership, saving 8+ hours a week.",
+        "Designed the assistant's UX, architecture and access controls, so data and actions are limited by user role.",
+        "Replaced a client's third-party contract management tool by architecting an end-to-end module and leading 2 engineers to build it.",
+        "Designed and built PMO Tracker, replacing manual sprint reports with one live view of delivery for engineering and leadership, saving 8+ hours a week.",
         "Shipped 7+ AI/ML FinOps modules, including recommendation engines, anomaly detection and forecasting, from PRD to production.",
         "Delivered 95% of sprint commitments by leading Agile delivery across 4 workstreams and 40+ engineers and QA.",
         "Direct release management and CI/CD, shipping 4+ zero-downtime production releases monthly.",
         "Improved data integrity by 20% by leading UAT and validation of AI/ML pipelines and integrations.",
         "Cut AWS and Azure spend by 15–20% by eliminating idle compute.",
         "Removed engineering effort from each campaign send by owning Campaign Studio end to end, from requirements and architecture through testing. Reduced the risk of mis-sends and unwanted email by defining recipient review, test mode, unsubscribe compliance and role-based access.",
-        "Eliminated Sanity CMS licensing costs and enabled article publishing in 1-2 minutes by building direct website publishing into Campaign Studio.",
+        "Removed separate CMS licensing costs and enabled article publishing in 1-2 minutes by building direct website publishing into Campaign Studio.",
         "Turned client requirements into launched features by writing specifications and partnering with engineering and leadership."
       ],
       "metrics": [
@@ -258,6 +258,7 @@
       "subtitle": "Delivery analytics & AI assistant",
       "dates": "Oct 2026",
       "association": "Finomics",
+      "problem": "Sprint reports were put together by hand, and engineering and leadership had no single live view of delivery.",
       "role": "Solo project. I defined the requirements, designed the experience and built the app end to end.",
       "bullets": [
         "Designed and built an internal web app that gives engineering and leadership one live view of delivery, replacing sprint reports that were put together by hand.",
@@ -282,6 +283,7 @@
       "subtitle": "Email campaign platform",
       "dates": "Sep 2026",
       "association": "Finomics",
+      "problem": "",
       "role": "Solo project. I handled everything from requirements and architecture to coding, send safeguards and testing.",
       "bullets": [
         "Owned an internal platform for composing and sending newsletters and targeted announcements, end to end from requirements and architecture through testing.",
@@ -306,6 +308,7 @@
       "subtitle": "Document analysis with NLP",
       "dates": "Jan 2026 – Feb 2026",
       "association": "",
+      "problem": "",
       "role": "Solo project. I designed and built the pipeline and data model, and wrote the security documentation.",
       "bullets": [
         "Designed and built an end-to-end pipeline on AWS that uses natural language processing to analyze medical text.",
@@ -327,6 +330,7 @@
       "subtitle": "Generative AI assistant",
       "dates": "Mar 2025 – Apr 2025",
       "association": "Toronto Metropolitan University",
+      "problem": "",
       "role": "Solo project. I wrote the PRD, designed the solution, then built a working version.",
       "bullets": [
         "Wrote the Product Requirements Document (PRD), defined the scope and built a working chatbot that answers questions about compliance rules.",
@@ -348,6 +352,7 @@
       "subtitle": "Data mining & machine learning",
       "dates": "Nov 2024 – Dec 2024",
       "association": "Toronto Metropolitan University",
+      "problem": "",
       "role": "Solo project. I handled the full data lifecycle, from choosing evaluation metrics to validating the model and reporting results.",
       "bullets": [
         "Managed the full data lifecycle for a predictive machine learning model to estimate predictions in the Obesity dataset, from establishing initial evaluation metrics to executing feature prioritization and selecting core algorithms.",
@@ -371,6 +376,7 @@
       "subtitle": "Big data engineering",
       "dates": "Sep 2024 – Oct 2024",
       "association": "Toronto Metropolitan University",
+      "problem": "",
       "role": "Solo project. I wrote the technical specification and built the cluster and transformation logic.",
       "bullets": [
         "Wrote the technical specification and built an end-to-end ETL pipeline to process large datasets.",
@@ -393,10 +399,11 @@
       "subtitle": "University web application",
       "dates": "Sep 2023 – Dec 2023",
       "association": "Toronto Metropolitan University",
+      "problem": "",
       "role": "Group project with a team of about four.",
       "bullets": [
-        "Designed and developed the “TMU Guide” web application for Toronto Metropolitan University, where students can access all the programs, events, news, and other info that the university has to offer within one platform.",
-        "Integrated a unique feature called “WIZARD” that assists students in navigating news, events, and detailed information about clubs, departments, offices, and offerings by processing user queries and providing relevant links or data.",
+        "Worked in a team of about four to design and develop the “TMU Guide” web application for Toronto Metropolitan University, where students can access all the programs, events, news, and other info that the university has to offer within one platform.",
+        "As a team, we integrated a unique feature called “WIZARD” that assists students in navigating news, events, and detailed information about clubs, departments, offices, and offerings by processing user queries and providing relevant links or data.",
         "The platform also offers a comprehensive schedule viewer for students."
       ],
       "result": "",
