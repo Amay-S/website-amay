@@ -22,6 +22,7 @@ export default function SceneCanvas() {
   const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [active, setActive] = useState(true);
   const wrap = useRef<HTMLDivElement>(null);
+  const onScreen = useRef(true);
 
   useEffect(() => {
     const mo = new MutationObserver(() => setTheme(readTheme()));
@@ -29,22 +30,32 @@ export default function SceneCanvas() {
     return () => mo.disconnect();
   }, []);
 
-  // Stop rendering entirely once the hero is scrolled away
+  // Stop rendering entirely while no 3D area is on screen
   useEffect(() => {
     const check = () => {
-      const el = scene.get().stageEl;
-      const on = !el || el.getBoundingClientRect().bottom > -80;
-      // A fast jump can pause rendering before the last fade-out frame, so hide directly.
+      const { stageEl, shipEl } = scene.get();
+      const on = [stageEl, shipEl].some((el) => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return r.bottom > -80 && r.top < innerHeight + 80;
+      });
+      // A fast jump can pause rendering with an old frame still showing, so hide directly
+      // (and ignore a last frame that was already on its way).
+      onScreen.current = on;
       if (!on && wrap.current) wrap.current.style.opacity = "0";
       setActive(on);
     };
     check();
     addEventListener("scroll", check, { passive: true });
-    return () => removeEventListener("scroll", check);
+    addEventListener("resize", check);
+    return () => {
+      removeEventListener("scroll", check);
+      removeEventListener("resize", check);
+    };
   }, []);
 
-  const onFade = useCallback((o: number) => {
-    if (wrap.current) wrap.current.style.opacity = String(o);
+  const onDraw = useCallback(() => {
+    if (wrap.current && onScreen.current) wrap.current.style.opacity = "1";
   }, []);
   const onStep = useCallback((dir: 1 | -1) => setLevel((l) => l + dir), []);
 
@@ -64,7 +75,7 @@ export default function SceneCanvas() {
         style={{ pointerEvents: "none" }}
       >
         <color attach="background" args={[PALETTE[theme].bg]} />
-        <HeroWorld theme={theme} quality={quality} sparse={level > last} canStep={level <= last} reduced={reduced} onFade={onFade} onStep={onStep} />
+        <HeroWorld theme={theme} quality={quality} sparse={level > last} canStep={level <= last} reduced={reduced} onDraw={onDraw} onStep={onStep} />
       </Canvas>
     </div>
   );

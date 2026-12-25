@@ -44,6 +44,19 @@ export const TIMING = {
   flowSpeed: 1.6, // ribbon wave speed
 };
 
+/** "How I ship": how the pieces move, and how the core looks, in each of the six stages. */
+export const SHIP = {
+  moveSeconds: 1.05,
+  stagger: 0.35,
+  /** The clearest moment of each stage: held when a stage is chosen while paused, or with reduced motion. */
+  rest: [3, 2.2, 2.35, 3.4, 2.6, 2],
+  //        discover plan  build validate release measure
+  coreSize: [0.64, 0.8, 0.8, 0.86, 1, 0.82],
+  coreGlow: [0.16, 0.62, 0.95, 0.9, 1.35, 1],
+  coreGreen: [0, 0, 0, 0.75, 0, 0],
+  tilt: [0, 0.03, 0, 0, 0, 0.2],
+};
+
 /** Ribbon count and team nodes: 4 workstreams, 10 people each (40+ engineers). */
 export const WORKSTREAMS = 4;
 export const NODES_PER_STREAM = 10;
@@ -66,6 +79,7 @@ export const PALETTE: Record<
     fogFar: number;
     alphaMul: number;
     glow: number;
+    green: string; // success only
   }
 > = {
   dark: {
@@ -84,6 +98,7 @@ export const PALETTE: Record<
     fogFar: 22,
     alphaMul: 1,
     glow: 1,
+    green: "#4ade80",
   },
   light: {
     bg: "#f8f8f9",
@@ -101,12 +116,13 @@ export const PALETTE: Record<
     fogFar: 26,
     alphaMul: 1.15,
     glow: 1,
+    green: "#16a34a",
   },
 };
 
 /**
  * Development only: `?still` freezes the opening pose and renders a canvas twice the
- * size of the window, so scripts/hero-stills.mjs can capture it. Always 1 in production.
+ * size of the window, so scripts/stills.mjs can capture it. Always 1 in production.
  */
 export const OVERSCAN =
   process.env.NODE_ENV === "development" && typeof location !== "undefined" && new URLSearchParams(location.search).has("still") ? 2 : 1;

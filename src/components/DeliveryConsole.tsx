@@ -1,6 +1,8 @@
 "use client";
 
 import { Check, Pause, Play } from "lucide-react";
+import { useEffect } from "react";
+import { scene } from "@/three/store";
 import { useAutoAdvance } from "@/lib/useAutoAdvance";
 import { cx } from "./ui";
 
@@ -48,6 +50,9 @@ export default function DeliveryConsole() {
   const { index, setIndex, autoplay, userPaused, reduced, toggleUserPaused, containerProps, progressProps } =
     useAutoAdvance(STAGES.length);
 
+  // The 3D core beside the panel shows whatever stage the panel is on, and rests when it is paused
+  useEffect(() => scene.set({ shipStage: index, shipPaused: userPaused }), [index, userPaused]);
+
   return (
     <div
       {...containerProps}
@@ -66,7 +71,7 @@ export default function DeliveryConsole() {
             type="button"
             onClick={toggleUserPaused}
             aria-label={userPaused ? "Play pipeline tour" : "Pause pipeline tour"}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
+            className="-my-1.5 grid h-11 w-11 shrink-0 lg:my-0 lg:h-8 lg:w-8 place-items-center rounded-lg border border-border text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
           >
             {userPaused ? <Play className="h-3.5 w-3.5" aria-hidden /> : <Pause className="h-3.5 w-3.5" aria-hidden />}
           </button>

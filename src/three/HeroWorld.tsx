@@ -3,12 +3,13 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { CAMERA, CORE_RADIUS, MIN_FPS_SHARE, OVERSCAN, PALETTE, TIMING, type Quality, type ThemeName } from "./config";
+import { CAMERA, CORE_RADIUS, MIN_FPS_SHARE, OVERSCAN, PALETTE, SHIP, TIMING, type Quality, type ThemeName } from "./config";
 import { entryPoints, fabricGeometry, facetPlanes, hitSamples, nodesGeometry, pointsGeometry } from "./ribbons";
 import {
   cardVertex, coreFragment, coreVertex, fabricFragment, fabricVertex, haloFragment,
   nodesFragment, nodesVertex, pointsFragment, pointsVertex,
 } from "./shaders";
+import { createStages } from "./stages";
 import { focusedRibbon, scene } from "./store";
 
 const smooth = (a: number, b: number, x: number) => {
@@ -16,7 +17,7 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Everything the hero draws: six draw calls, all animation on the GPU, no post-processing. */
+/** Everything the scene draws: eight draw calls at most, all animation on the GPU, no post-processing. */
 function build(quality: Quality) {
   const color = () => ({ value: new THREE.Color() });
   // One object per value; materials reference the same object, so each is set once per frame
@@ -29,6 +30,7 @@ function build(quality: Quality) {
     uColA: color(), uColB: color(), uNodeA: color(), uNodeB: color(),
     uRect: { value: new THREE.Vector4() }, uFeather: { value: 80 },
     uA: color(), uB: color(), uGlass: color(), uBg: color(),
+    uVis: { value: 1 },
     uI: { value: 0 }, uHalo: { value: 0 }, uPhase: { value: -1 }, uRing: { value: 0 },
     uRadius: { value: 3 }, uToWorld: { value: new THREE.Matrix3() },
     uEntry: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0, 0)) },
@@ -49,6 +51,8 @@ function build(quality: Quality) {
   (halo.material as THREE.Material).depthTest = false;
   halo.frustumCulled = false;
 
+  const stages = createStages(coreGeo, u);
+
   // Soft contact shadow under the core
   const c = document.createElement("canvas");
   c.width = c.height = 128;
@@ -65,13 +69,16 @@ function build(quality: Quality) {
   shadow.position.y = -1.7;
 
   const root = new THREE.Group();
-  [shadow, core, fabric, points, nodes, halo].forEach((o, i) => (o.renderOrder = i));
-  root.add(shadow, core, fabric, points, nodes, halo);
+  const order = [shadow, core, stages.pieces, stages.beams, fabric, points, nodes, halo];
+  order.forEach((o, i) => (o.renderOrder = i));
+  root.add(...order);
   const blended = [fabric, points, nodes, halo];
   return {
-    u, root, core, points, shadow, blended,
+    u, root, core, points, shadow, stages, blended,
+    ribbons: [fabric, points, nodes],
     dispose() {
       map.dispose();
+      stages.dispose();
       [shadow, core, ...blended].forEach((o) => {
         o.geometry.dispose();
         (o.material as THREE.Material).dispose();
@@ -87,11 +94,11 @@ type Props = {
   sparse: boolean;
   canStep: boolean;
   reduced: boolean;
-  onFade: (o: number) => void;
+  onDraw: () => void;
   onStep: (dir: 1 | -1) => void;
 };
 
-export default function HeroWorld({ theme, quality, sparse, canStep, reduced, onFade, onStep }: Props) {
+export default function HeroWorld({ theme, quality, sparse, canStep, reduced, onDraw, onStep }: Props) {
   const { camera, size, gl, scene: world, invalidate } = useThree();
   const pal = PALETTE[theme];
   const w = useMemo(() => build(quality), [quality]);
@@ -115,7 +122,8 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     const s = w.shadow.material as THREE.MeshBasicMaterial;
     s.opacity = pal.shadowOpacity;
     s.color.set(theme === "dark" ? "#000000" : "#1e293b");
-    w.blended.forEach((o) => ((o.material as THREE.Material).blending = pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending));
+    w.stages.uniforms.uGreen.value.set(pal.green);
+    [...w.blended, w.stages.beams].forEach((o) => ((o.material as THREE.Material).blending = pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending));
     invalidate();
   }, [w, pal, theme, invalidate]);
 
@@ -155,9 +163,11 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
   useEffect(() => {
     if (!reduced) return;
     const go = () => invalidate();
+    const off = scene.subscribe(go);
     addEventListener("scroll", go, { passive: true });
     addEventListener("pointermove", go, { passive: true });
     return () => {
+      off();
       removeEventListener("scroll", go);
       removeEventListener("pointermove", go);
     };
@@ -167,9 +177,9 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
   const radius = mobile ? CORE_RADIUS.mobile : CORE_RADIUS.desktop;
   const entries = useMemo(() => entryPoints(radius), [radius]);
 
-  const clock = useRef({ t: 0, flow: TIMING.startAt, nextPulse: 6.5, pulseAt: -1, tiltX: 0, tiltY: 0, drawn: 0, frames: 0, span: 0, hold: 0, before: 0, slow: 0, warm: 0 });
+  const clock = useRef({ t: 0, flow: TIMING.startAt, nextPulse: 6.5, pulseAt: -1, tiltX: 0, tiltY: 0, drawn: 0, frames: 0, span: 0, hold: 0, before: 0, slow: 0, warm: 0, sway: 0, size: 1, glow: 0, tilt: 0 });
   const tmp = useMemo(
-    () => ({ v: new THREE.Vector3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc: new THREE.Vector2() }),
+    () => ({ v: new THREE.Vector3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc: new THREE.Vector2(), b: new THREE.Color() }),
     [],
   );
   const fine = useMemo(() => matchMedia("(pointer: fine)").matches, []);
@@ -219,36 +229,67 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
       }
     }
 
-    // ── Composition: anchor the core to the hero stage element ──
-    let fold = 0;
-    let unit = 1;
+    // ── Composition: the core sits on the hero stage, then travels to "How I ship" ──
+    const { stages } = w;
+    let travel = 0, unit = 1, cx = W / 2, cy = H / 2;
     if (st.stageEl) {
       const r = st.stageEl.getBoundingClientRect();
-      fold = Math.min(1, Math.max(0, -r.top / (r.height * 0.85)));
-      if (reduced) fold = fold > 0.5 ? 1 : 0;
-      const cx = r.left + r.width * (mobile ? 0.5 : 0.56);
-      const cy = r.top + r.height * (W < 640 ? 0.36 : mobile ? 0.42 : 0.5);
+      cx = r.left + r.width * (mobile ? 0.5 : 0.56);
+      cy = r.top + r.height * (W < 640 ? 0.36 : mobile ? 0.42 : 0.5);
+      unit = mobile ? Math.min(r.width, r.height) / 6 : r.height / 6.8;
+      if (st.shipEl) {
+        const q = st.shipEl.getBoundingClientRect(), qy = q.top + q.height / 2;
+        // Leaves as soon as the page moves, and has arrived by the time its place is comfortably in view
+        const start = H * 0.06, end = Math.max(start + 1, scrollY + qy - H * 0.6);
+        travel = Math.min(1, Math.max(0, (scrollY - start) / (end - start)));
+        if (reduced) travel = travel > 0.6 ? 1 : 0;
+        const e = travel * travel * (3 - 2 * travel);
+        cx += (q.left + q.width / 2 - cx) * e;
+        cy += (qy - cy) * e;
+        unit += (Math.min(q.width / 5.7, q.height / 5) - unit) * e;
+      }
+      unit *= worldH / H;
       g.position.set((cx / W - 0.5) * worldH * (W / H), -(cy / H - 0.5) * worldH, 0);
-      unit = (mobile ? Math.min(r.width, r.height) / 6 : r.height / 6.8) * (worldH / H) * (1 - fold * 0.45);
       g.scale.setScalar(unit);
     }
+    // Small screens fold sooner, before the ribbons reach the next heading
+    const fold = Math.min(1, travel / (mobile ? 0.5 : 0.7)), open = smooth(0.55, 1, travel);
     u.uFold.value = fold;
+    w.ribbons.forEach((o) => (o.visible = fold < 0.995));
+    stages.pieces.visible = stages.beams.visible = open > 0.001;
+
+    // On phones and tablets the core passes behind the section heading: dim it there
+    let vis = 1;
+    if (mobile && st.shipTextEl && travel > 0 && !reduced) {
+      const q = st.shipTextEl.getBoundingClientRect(), px = (unit * H) / worldH;
+      const gap = Math.max(q.top - cy, cy - q.bottom);
+      vis = 0.16 + 0.84 * smooth(px * 0.35, px * 1.25, gap);
+    }
+    u.uVis.value = vis;
 
     // Opaque from its first frame: the matching still on top does the crossfade
-    onFade(1 - smooth(0.72, 1, fold));
+    onDraw();
 
     // Gentle parallax with the mouse (never under reduced motion or on touch)
     const par = fine && !reduced;
     c.tiltX += ((par ? (st.pointer.y / H - 0.5) * 0.1 : 0) - c.tiltX) * 0.05;
     c.tiltY += ((par ? (st.pointer.x / W - 0.5) * 0.16 : 0) - c.tiltY) * 0.05;
-    g.rotation.set(0.08 + c.tiltX, -0.18 + c.tiltY, 0);
+
+    // ── "How I ship": each stage sets the core's size, light and surroundings ──
+    const near = 1 - Math.exp(-dt * 4);
+    const to = (list: number[], hero: number) => hero + (list[st.shipStage] - hero) * open;
+    const settle = (now: number, goal: number) => (reduced || open === 0 ? goal : now + (goal - now) * near);
+    c.size = settle(c.size, to(SHIP.coreSize, 1));
+    c.glow = settle(c.glow, to(SHIP.coreGlow, 1));
+    c.tilt = settle(c.tilt, to(SHIP.tilt, 0));
+    g.rotation.set(0.08 + c.tiltX + c.tilt, -0.18 + c.tiltY, 0);
 
     // ── Flow and release pulses: open on the still's pose, then ease up to full ──
     const ease = smooth(0, TIMING.easeInSeconds, t);
     c.flow += dt * ease;
     let phase = -1;
     if (!reduced) {
-      if (t >= c.nextPulse && c.pulseAt < 0) c.pulseAt = t;
+      if (t >= c.nextPulse && c.pulseAt < 0 && travel < 0.2) c.pulseAt = t; // the ring belongs to the hero
       if (c.pulseAt >= 0) {
         phase = (t - c.pulseAt) / TIMING.pulseSeconds;
         if (phase >= 1) {
@@ -266,18 +307,31 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     u.uUnit.value = unit;
 
     // ── Core: spins slowly, drag adds spin ──
-    const lit = (reduced ? 1 : TIMING.startGlow + (1 - TIMING.startGlow) * ease) * pal.glow + (phase >= 0 ? Math.sin(Math.min(1, phase * 3) * Math.PI) * 0.45 : 0);
+    const lit = c.glow * (reduced ? 1 : TIMING.startGlow + (1 - TIMING.startGlow) * ease) * pal.glow + (phase >= 0 ? Math.sin(Math.min(1, phase * 3) * Math.PI) * 0.45 : 0);
     u.uI.value = lit;
-    u.uHalo.value = lit * pal.halo * (1 - fold);
-    core.rotation.y += (reduced ? 0 : TIMING.idleSpin * dt * ease) + st.spinVelocity;
-    core.rotation.x = 0.35 + (reduced ? 0 : Math.sin(t * 0.3) * 0.06 * ease);
+    u.uHalo.value = lit * pal.halo;
+    const still = reduced || (open > 0.5 && st.shipPaused);
+    core.rotation.y += (still ? 0 : TIMING.idleSpin * dt * ease) + st.spinVelocity;
+    if (!still) c.sway += dt * ease;
+    core.rotation.x = 0.35 + Math.sin(c.sway * 0.3) * 0.06;
     if (Math.abs(st.spinVelocity) > 1e-5) scene.mutate((s) => (s.spinVelocity *= 0.93));
-    core.scale.setScalar(radius);
+    core.scale.setScalar(radius * c.size);
     u.uRadius.value = radius * 2.6;
     g.updateMatrixWorld();
     tmp.q.copy(core.quaternion).invert();
     entries.forEach((e, i) => u.uEntry.value[i].copy(e).applyQuaternion(tmp.q));
     u.uToWorld.value.setFromMatrix4(tmp.m.extractRotation(core.matrixWorld));
+
+    let green = 0; // back to blue whenever the core is in the hero, however it got there
+    if (open > 0) {
+      const wt = stages.update({ dt, stage: st.shipStage, paused: st.shipPaused, reduced: reduced || OVERSCAN > 1, open, coreQuat: core.quaternion });
+      for (let i = 0; i < 6; i++) green += wt[i] * SHIP.coreGreen[i] * open;
+      stages.uniforms.uCore.value.setFromMatrixPosition(core.matrixWorld);
+      if (stages.beams.visible) stages.beams.visible = wt[3] + wt[4] > 0.01;
+    }
+    tmp.b.set(pal.green);
+    u.uB.value.set(pal.coreB).lerp(tmp.b, green);
+    u.uA.value.set(pal.coreA).lerp(tmp.b, green * 0.45);
 
     // ── Pointer: ribbon-space position for bending, and hover hit-testing ──
     const over = st.pointer.over;

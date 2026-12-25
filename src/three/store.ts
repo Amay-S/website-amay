@@ -25,6 +25,11 @@ export type SceneState = {
   /** DOM anchors the scene composes against. */
   stageEl: HTMLElement | null;
   textEl: HTMLElement | null;
+  /** "How I ship": where the core goes, the heading it passes on small screens, and what the panel is doing. */
+  shipEl: HTMLElement | null;
+  shipTextEl: HTMLElement | null;
+  shipStage: number;
+  shipPaused: boolean;
 };
 
 let state: SceneState = {
@@ -37,6 +42,10 @@ let state: SceneState = {
   failed: false,
   stageEl: null,
   textEl: null,
+  shipEl: null,
+  shipTextEl: null,
+  shipStage: 0,
+  shipPaused: false,
 };
 
 const listeners = new Set<() => void>();

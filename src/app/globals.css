@@ -174,7 +174,7 @@ body {
   background-size: 22px 22px;
   mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 25%, transparent 75%);
 }
-/* Instant hero still (see scripts/hero-stills.mjs). It is placed exactly where the live
+/* Instant hero still (see scripts/stills.mjs). It is placed exactly where the live
    scene puts its core: --u is one scene unit, --x/--y the core inside the stage, and
    --l/--w/--t/--h the crop around it in units. The image itself is preloaded by the
    boot script in layout.tsx, which uses the same breakpoints. */
@@ -238,6 +238,8 @@ body {
     mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.16) 22px, rgb(0 0 0 / 0.5) 45px, rgb(0 0 0 / 0.84) 68px, #000 90px);
   }
 }
+.ship-still { background: var(--light) center / contain no-repeat; }
+[data-theme="dark"] .ship-still { background-image: var(--dark); }
 .bg-ambient {
   /* Site-wide backdrop: faint dot field over a soft blue wash that fades out
      toward the edges and bottom of the viewport. Fixed, so it stays put while

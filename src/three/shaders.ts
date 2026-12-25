@@ -1,5 +1,17 @@
 /** GLSL for the hero. Colours are linear; `colorspace_fragment` converts on output. */
 
+/** The studio everything glass reflects: overhead strip, blue and cyan side panels, a small key light. */
+const STUDIO = /* glsl */ `
+float box(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; return smoothstep(0.12, -0.04, max(d.x, d.y)); }
+vec3 studioWorld(vec3 d) {
+  vec3 c = mix(vec3(0.012, 0.016, 0.028), vec3(0.62, 0.70, 0.82), uLight) * (0.7 + 0.5 * d.y);
+  if (d.y > 0.05) c += vec3(1.0, 1.03, 1.1) * 2.1 * box(d.xz / d.y, vec2(0.0, 0.35), vec2(1.3, 0.3));
+  if (d.x < -0.05) c += uA * 2.2 * box(d.yz / -d.x, vec2(0.1, 0.3), vec2(0.85, 0.28));
+  if (d.x > 0.05) c += uB * 1.5 * box(d.yz / d.x, vec2(-0.1, 0.35), vec2(0.8, 0.24));
+  return c + vec3(1.2) * smoothstep(0.965, 0.985, dot(d, normalize(vec3(0.42, 0.5, 0.75))));
+}
+`;
+
 /** Fades anything behind the HTML text, so it always stays readable. */
 const MASK = /* glsl */ `
 uniform vec4 uRect;     // text block in drawing-buffer px (x0, y0, x1, y1), origin bottom-left
@@ -181,21 +193,12 @@ uniform vec3 uEntry[4];    // where each workstream enters, in core space
 uniform vec4 uHi;
 uniform mat3 uToWorld;
 uniform vec3 uA, uB, uGlass, uBg;
-uniform float uI, uLight, uTime;
+uniform float uI, uLight, uTime, uVis;
 varying vec3 vP;
 varying vec3 vEye;
 
-float box(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; return smoothstep(0.12, -0.04, max(d.x, d.y)); }
-
-// Studio: overhead strip, blue and cyan side panels, a small key light
-vec3 studio(vec3 d) {
-  d = uToWorld * d;
-  vec3 c = mix(vec3(0.012, 0.016, 0.028), vec3(0.62, 0.70, 0.82), uLight) * (0.7 + 0.5 * d.y);
-  if (d.y > 0.05) c += vec3(1.0, 1.03, 1.1) * 2.1 * box(d.xz / d.y, vec2(0.0, 0.35), vec2(1.3, 0.3));
-  if (d.x < -0.05) c += uA * 2.2 * box(d.yz / -d.x, vec2(0.1, 0.3), vec2(0.85, 0.28));
-  if (d.x > 0.05) c += uB * 1.5 * box(d.yz / d.x, vec2(-0.1, 0.35), vec2(0.8, 0.24));
-  return c + vec3(1.2) * smoothstep(0.965, 0.985, dot(d, normalize(vec3(0.42, 0.5, 0.75))));
-}
+${STUDIO}
+vec3 studio(vec3 d) { return studioWorld(uToWorld * d); }
 
 // Emission along a segment: hot centre, cyan body, wide blue falloff, and the four incoming streams
 vec4 glow(vec3 o, vec3 d, float len) {
@@ -265,7 +268,7 @@ void main() {
   // Smooth outline: the glass gets infinitely thin exactly at the silhouette
   vec3 m3;
   float thick = leave(vP, v, m3);
-  gl_FragColor = vec4(c, clamp(thick / max(fwidth(thick), 1e-4), 0.0, 1.0));
+  gl_FragColor = vec4(c, clamp(thick / max(fwidth(thick), 1e-4), 0.0, 1.0) * uVis);
   #include <colorspace_fragment>
 }
 `;
@@ -286,7 +289,7 @@ export const haloFragment = /* glsl */ `
 ${MASK}
 varying vec2 vUv2;
 uniform vec3 uA, uB;
-uniform float uI, uPhase, uRing;
+uniform float uI, uPhase, uRing, uVis;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   float r = length(vUv2);
@@ -295,9 +298,131 @@ void main() {
   // Release: one thin soft ring of light that spreads a little and is gone
   float w = 0.011 + uPhase * 0.03;
   float ring = uPhase < 0.0 ? 0.0 : exp(-pow((r - mix(0.4, 0.78, 1.0 - pow(1.0 - uPhase, 2.0))) / w, 2.0)) * smoothstep(0.0, 0.18, uPhase) * pow(1.0 - uPhase, 1.8) * uRing;
-  float a = (glow + ring) * fade * textMask() + (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+  float a = (glow + ring) * fade * uVis * textMask() + (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   if (a < 0.002) discard;
   gl_FragColor = vec4(mix(uA, uB, clamp(ring * 2.0 + exp(-r * r * 9.0), 0.0, 1.0)), a);
+  #include <colorspace_fragment>
+}
+`;
+
+/** "How I ship" pieces: thick glass cards that can become triangles (facets of the core). */
+export const pieceVertex = /* glsl */ `
+attribute float aCorner, aLayer, aGreen;
+attribute vec3 aFace;      // position on this face (0..1), 1 for the two large faces
+attribute vec3 aP, aS;
+attribute vec4 aQ, aMix;   // aMix: triangle, small-core facet, opacity, heat
+attribute vec4 aTriA;
+attribute vec2 aTriB;
+varying vec3 vW, vFace;
+varying vec4 vMix;
+varying float vGreen;
+vec3 turn(vec3 p) { return p + 2.0 * cross(aQ.xyz, cross(aQ.xyz, p) + aQ.w * p); }
+void main() {
+  int k = int(aCorner + 0.5);
+  vec2 card = k == 0 ? vec2(-0.5) : k == 1 ? vec2(0.5, -0.5) : k == 2 ? vec2(0.5) : vec2(-0.5, 0.5);
+  vec2 A = mix(aTriA.xy, vec2(0.607, 0.0), aMix.y);
+  vec2 B = mix(aTriA.zw, vec2(-0.3035, 0.5257), aMix.y);
+  vec2 C = mix(aTriB, vec2(-0.3035, -0.5257), aMix.y);
+  vec2 tri = k == 0 ? A : k == 1 ? B : k == 2 ? C : (A + C) * 0.5;
+  vec3 p = vec3(mix(card, tri, aMix.x), aLayer * 0.5) * aS;
+  vec4 w = modelMatrix * vec4(turn(p) + aP, 1.0);
+  vW = w.xyz;
+  vFace = aFace;
+  vMix = aMix;
+  vGreen = aGreen;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}
+`;
+export const pieceFragment = /* glsl */ `
+uniform vec3 uA, uB, uBg, uGreen, uCore, uColA, uColB;
+uniform float uLight, uI, uUnit, uVis;
+varying vec3 vW, vFace;
+varying vec4 vMix;
+varying float vGreen;
+${STUDIO}
+void main() {
+  if (vMix.z < 0.01) discard;
+  vec3 v = normalize(vW - cameraPosition);
+  vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+  if (dot(n, v) > 0.0) n = -n;
+  float facing = -dot(v, n);
+  float fresnel = 0.05 + 0.95 * pow(1.0 - facing, 5.0);
+
+  // Distance to the nearest edge of this face, for a card and for a triangle
+  vec2 f = vFace.xy, fw = max(fwidth(f), vec2(1e-5));
+  float card = min(min(f.x, 1.0 - f.x) / fw.x, min(f.y, 1.0 - f.y) / fw.y);
+  float tri = min(min(f.y / fw.y, (1.0 - f.x) / fw.x), (f.x - f.y) / max(fwidth(f.x - f.y), 1e-5));
+  float px = mix(card, tri, step(0.5, vMix.x) * vFace.z);
+  float line = 1.0 - smoothstep(1.2, 3.0, px), soft = exp(-px * 0.09);
+
+  vec3 cool = mix(uColA, uColB, clamp(0.3 + vMix.w * 0.55, 0.0, 1.0));
+  vec3 tint = mix(cool, uGreen, vGreen);
+  vec3 toCore = uCore - vW;
+  float near = uI / (1.0 + dot(toCore, toCore) / (uUnit * uUnit) * 0.55);
+  float through = 0.35 + 0.65 * abs(dot(n, normalize(toCore)));
+
+  vec3 refl = studioWorld(reflect(v, n));
+  vec3 dark = uBg * 0.75 + tint * (0.055 + 0.5 * near * through * 0.45 + vMix.w * 0.16) + refl * (fresnel + 0.13)
+            + tint * (line * (0.55 + vMix.w * 1.25) + soft * (0.06 + vMix.w * 0.22));
+  dark = dark / (1.0 + max(max(dark.r, dark.g), dark.b) * 0.16);
+  vec3 pale = mix(vec3(0.84, 0.92, 1.0), tint, 0.2 + vMix.w * 0.42 + near * 0.08 + vGreen * 0.25) * (0.72 + 0.32 * max(0.0, dot(n, normalize(vec3(-0.3, 0.75, 0.6))))) + (refl - 0.6) * 0.1;
+  pale = mix(pale, tint * 0.9, line * (0.7 + vMix.w * 0.3));
+  // Facets stay see-through, so the light inside the core shows between and behind them
+  float body = mix(0.9, mix(0.4, 0.5, uLight) + fresnel * 0.4, vMix.x);
+  float a = max(body, line * 0.92) * mix(0.55, 1.0, smoothstep(0.0, 1.2, px));
+  gl_FragColor = vec4(mix(dark, clamp(pale, 0.0, 1.0), uLight), a * vMix.z * uVis);
+  #include <colorspace_fragment>
+}
+`;
+
+/** Light that joins things up: release beams (0), small-core glow (1), validation scan line (2). */
+export const beamVertex = /* glsl */ `
+attribute vec3 aA, aB;
+attribute vec4 aK;
+varying vec2 vAt;       // along (0..1 between the ends), across (-1..1)
+varying vec4 vK;
+varying float vAspect;
+void main() {
+  vec4 a = modelViewMatrix * vec4(aA, 1.0), b = modelViewMatrix * vec4(aB, 1.0);
+  float w = aK.x * length(modelMatrix[0].xyz), len = distance(a.xy, b.xy);
+  vec2 d = len < 1e-4 ? vec2(1.0, 0.0) : (b.xy - a.xy) / len;
+  vec4 p = mix(a, b, position.x * 0.5 + 0.5);
+  p.xy += d * position.x * w + vec2(-d.y, d.x) * position.y * w;
+  if (aK.z > 0.5 && aK.z < 1.5) p.z += w * 0.7;   // glow sits in front of its small core's facets
+  vAspect = len / w;
+  vAt = vec2((position.x * 0.5 + 0.5) * (len + 2.0 * w) - w, position.y * w) / w;
+  vK = aK;
+  gl_Position = projectionMatrix * p;
+}
+`;
+export const beamFragment = /* glsl */ `
+uniform vec3 uA, uColB, uGreen;
+uniform float uLight, uVis;
+varying vec2 vAt;
+varying vec4 vK;
+varying float vAspect;
+void main() {
+  float along = clamp(vAt.x, 0.0, vAspect), r = length(vec2(vAt.x - along, vAt.y));
+  float end = 1.0 - smoothstep(0.7, 1.0, r);
+  float a;
+  vec3 c;
+  if (vK.z < 0.5) {
+    float s = along / max(vAspect, 1e-3), head = vK.w * 1.6;        // reaches the far end at 0.62
+    float pulse = exp(-pow((s - head) * 5.0, 2.0)) * step(head, 1.25);
+    a = exp(-r * r * 160.0) * (0.55 + pulse) + exp(-r * r * 9.0) * (0.1 + pulse * 0.6);
+    c = mix(uColB, vec3(1.0), pulse * 0.45 * (1.0 - uLight));
+  } else if (vK.z < 1.5) {
+    a = exp(-r * r * 26.0) * 0.85 + exp(-r * r * 5.5) * 0.3;
+    c = mix(mix(uA, uColB, exp(-r * r * 6.0)), vec3(1.0), exp(-r * r * 60.0) * (1.0 - uLight));
+  } else {
+    float ends = smoothstep(0.0, 0.18, vAt.x / vAspect) * smoothstep(1.0, 0.82, vAt.x / vAspect);
+    float trail = vAt.y > 0.0 ? exp(-vAt.y * 3.2) * 0.32 : 0.0;     // light left behind, above the line
+    a = (exp(-vAt.y * vAt.y * 900.0) + exp(-vAt.y * vAt.y * 40.0) * 0.25 + trail) * ends;
+    c = uGreen;
+  }
+  a *= end * vK.y * uVis * mix(1.0, 0.75, uLight);
+  if (a < 0.003) discard;
+  gl_FragColor = vec4(c, min(a, 1.0));
   #include <colorspace_fragment>
 }
 `;
