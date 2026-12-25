@@ -1,7 +1,7 @@
 /** GLSL for the hero. Colours are linear; `colorspace_fragment` converts on output. */
 
 /** The studio everything glass reflects: overhead strip, blue and cyan side panels, a small key light. */
-const STUDIO = /* glsl */ `
+export const STUDIO = /* glsl */ `
 float box(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; return smoothstep(0.12, -0.04, max(d.x, d.y)); }
 vec3 studioWorld(vec3 d) {
   vec3 c = mix(vec3(0.012, 0.016, 0.028), vec3(0.62, 0.70, 0.82), uLight) * (0.7 + 0.5 * d.y);

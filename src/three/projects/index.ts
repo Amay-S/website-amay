@@ -9,4 +9,5 @@ export const DEMOS: Record<string, () => Promise<Create>> = {
   "campaign-studio": () => import("./campaign").then((m) => m.createCampaign),
   "medical-doc-analyzer": () => import("./medical").then((m) => m.createMedical),
   "compliance-chatbot": () => import("./chatbot").then((m) => m.createChatbot),
+  "obesity-projection": () => import("./obesity").then((m) => m.createObesity),
 };

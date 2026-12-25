@@ -75,7 +75,7 @@ export function createKit(shared: Record<string, THREE.IUniform>, count: { piece
     root.add(o);
   });
 
-  let n = 0, l = 0, d = 0, f!: DemoFrame, cx = 0, cy = 0, left = 0, top = 0;
+  let n = 0, l = 0, d = 0, f!: DemoFrame, cx = 0, cy = 0, left = 0, top = 0, left0 = 0, top0 = 0;
   const e = new THREE.Euler(), spin = new THREE.Quaternion();
   const kit = {
     root, uniforms, blended: [beams.mesh, dots] as (THREE.Mesh | THREE.Points)[],
@@ -97,6 +97,8 @@ export function createKit(shared: Record<string, THREE.IUniform>, count: { piece
       Object.assign(kit, { w: r.width, h: r.height, sw: s.width, sh: s.height, below: s.top > r.bottom - 10, px: f.k * view.scale, flat: f.k });
       cx = r.left + r.width / 2;
       cy = r.top + r.height / 2;
+      left0 = r.left;
+      top0 = r.top;
       left = s.left;
       top = s.top;
       kit.lean.setFromEuler(e.set(-view.lean + f.tiltX * 0.8, (view.turn ?? 0) + f.tiltY * 0.6, 0));
@@ -143,11 +145,15 @@ export function createKit(shared: Record<string, THREE.IUniform>, count: { piece
       p.toArray(dotP.array, d * 3);
       dotK.setXYZW(d++, radius * f.k, bright, alpha, colour);
     },
+    /** Where a world point appears, in main area px, and how much nearness enlarges it. */
+    seen(p: THREE.Vector3) {
+      const near = CAMERA.z / (CAMERA.z - p.z);
+      return { x: f.W / 2 + (p.x * near) / f.k - left0, y: f.H / 2 - (p.y * near) / f.k - top0, near };
+    },
     /** Puts an HTML element exactly over a world point. */
     label(node: HTMLElement | null | undefined, p: THREE.Vector3, turn = 0, shown = 1) {
       if (!node) return;
-      const near = CAMERA.z / (CAMERA.z - p.z), r = f.el.area.getBoundingClientRect();
-      const x = f.W / 2 + (p.x * near) / f.k - r.left, y = f.H / 2 - (p.y * near) / f.k - r.top;
+      const { x, y, near } = kit.seen(p);
       node.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) translate(-50%,-50%) rotate(${(-turn).toFixed(4)}rad) scale(${((near * kit.px) / kit.flat).toFixed(4)})`;
       node.style.visibility = shown > 0.02 ? "visible" : "hidden";
       node.style.opacity = shown > 0.98 ? "" : shown.toFixed(2);
