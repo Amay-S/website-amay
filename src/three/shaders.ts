@@ -503,7 +503,7 @@ void main() {
 export const signalFragment = /* glsl */ `
 uniform vec3 uColA, uColB, uGreen, uWarn;
 uniform vec4 uSignal;    // repaired up to x, strength, time, opacity
-uniform float uLight;
+uniform float uLight, uFocus;
 varying vec2 vAt;
 float hash(float n) { return fract(sin(n * 91.7) * 43758.5453); }
 float jag(float x) { float i = floor(x), f = x - i; return mix(hash(i), hash(i + 1.0), f) * 2.0 - 1.0; }
@@ -529,11 +529,12 @@ void main() {
   }
   float healed = fixedAt(0.47) * (1.0 - smoothstep(0.2, 0.42, abs(x - 0.37)));
   vec3 c = mix(mix(uColA, uColB, 0.35 + 0.65 * k), uGreen, healed);
-  c = mix(c, uWarn, near * 0.9);
+  c = mix(c, uWarn, near * 0.9 * (1.0 - uFocus * 0.75));
   float px = max(fwidth(vAt.y), 1e-4);
   float line = 1.0 - smoothstep(0.013, 0.013 + px * 1.6, d), glow = exp(-d * 17.0) * 0.42 + exp(-d * 60.0) * 0.4;
   float front = exp(-pow((x - uSignal.x) * 9.0, 2.0)) * uSignal.y * step(abs(uSignal.x), 1.6);
   float a = (line + glow * (0.75 + front * 1.5)) * (1.0 - gap) + front * exp(-abs(y) * 4.0) * 0.4;
+  a *= mix(1.0, 0.3 + 1.0 * smoothstep(0.48, 0.3, abs(x - 0.37)), uFocus);
   a *= smoothstep(1.6, 1.5, abs(x)) * uSignal.w * mix(1.0, 0.9, uLight);
   if (a < 0.003) discard;
   gl_FragColor = vec4(mix(c, vec3(1.0), line * 0.45 * (1.0 - uLight) * (1.0 - near)), min(a, 1.0));

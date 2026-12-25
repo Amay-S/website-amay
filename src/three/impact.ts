@@ -12,11 +12,41 @@ import { beamMesh, bump, prism, rand, smooth } from "./stages";
  * Each object lives in its own space of about 3 x 3 units, placed on its HTML cell.
  */
 const SERVERS = 20, DAYS = 28;
-const PIECES = 4 + DAYS + 2 + 4 + SERVERS * 3 + 4; // team trays, days, rails, pads, servers with lights, time windows
-const LINKS = 4 + 1 + 4 + 36 + 4; // from the core, the teams' hub, to each team, inside the teams, capsule trails
+const PIECES = DAYS + 2 + 4 + SERVERS * 3 + 4; // days, rails, pads, servers with lights, time windows
+const LINKS = 4 + 1 + 4 + 4 + 36 + 4; // from the core, the teams' hub, a pool of light and a line per team, inside the teams, capsule trails
 const IDLE = [6, 13, 16], BORDERLINE = 3;
 const HEALED = 2;
 const WINDOWS = [-1.11, -0.37, 0.37, 1.11];
+
+/**
+ * Four teams of ten, each an irregular cluster: people settle at a comfortable distance
+ * from one another, and each is linked to the nearest colleague closer to the team's lead.
+ */
+const TEAMS = [[-0.78, 0.7, 0.1], [0.8, 0.62, -0.12], [-0.72, -0.72, -0.1], [0.76, -0.74, 0.12]].map((centre, g) => {
+  const people = Array.from({ length: 10 }, (_, k) => {
+    const a = k * 2.4 + g * 1.3 + rand(k + g * 10, 6) * 0.9, r = k ? 0.2 + 0.36 * Math.sqrt(k / 9) : 0;
+    return new THREE.Vector3(Math.cos(a) * r * (g % 2 ? 1.12 : 0.95), Math.sin(a) * r * (g % 2 ? 0.92 : 1.08), (rand(k + g * 10, 7) - 0.5) * 0.7);
+  });
+  for (let n = 0; n < 60; n++)
+    for (let i = 0; i < 10; i++)
+      for (let j = 0; j < i; j++) {
+        const dx = people[i].x - people[j].x, dy = people[i].y - people[j].y, d = Math.hypot(dx, dy) || 1e-3;
+        const gap = 0.235 + rand(i * 10 + j, 8 + g) * 0.07, push = Math.max(0, gap - d) * 0.5;
+        people[i].x += (dx / d) * push;
+        people[i].y += (dy / d) * push;
+        if (j) {
+          people[j].x -= (dx / d) * push;
+          people[j].y -= (dy / d) * push;
+        }
+      }
+  people.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+  const parent = people.map((p, i) => {
+    let best = 0;
+    for (let j = 1; j < i; j++) if (p.distanceTo(people[j]) < p.distanceTo(people[best])) best = j;
+    return best;
+  });
+  return { centre, people, parent };
+});
 
 export type Cell = { x: number; y: number; unit: number; alpha: number; seen: boolean };
 export type ImpactFrame = {
@@ -40,6 +70,7 @@ export function createImpact(shared: Record<string, THREE.IUniform>, shadowMap: 
     uWarn: { value: new THREE.Color() },
     uCore: { value: new THREE.Vector3() },
     uUnit: { value: 1 },
+    uFocus: { value: 0 }, // 1 = everything but the repaired part is dimmed
     uSignal: { value: new THREE.Vector4() }, // repaired up to x, repair strength, time, opacity
   };
   const inst = (count: number, size: number) => new THREE.InstancedBufferAttribute(new Float32Array(count * size), size).setUsage(THREE.DynamicDrawUsage);
@@ -90,7 +121,7 @@ export function createImpact(shared: Record<string, THREE.IUniform>, shadowMap: 
   });
 
   const v = new THREE.Vector3(), w = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion(), id = new THREE.Quaternion(), e = new THREE.Euler();
-  const Z = new THREE.Vector3(0, 0, 1), flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), m = new THREE.Matrix4();
+  const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), m = new THREE.Matrix4();
   const R = Array.from({ length: 4 }, () => new THREE.Quaternion());
   const time = [0, 0, 0, 0];
   let cells: Cell[] = [], n = 0;
@@ -122,31 +153,24 @@ export function createImpact(shared: Record<string, THREE.IUniform>, shadowMap: 
     const c = cells[0], joined = t * 26; // people light up one after another until all 40 are in
     const hub = at(0, 0, 0, 0, new THREE.Vector3());
     link(hub, hub, 0.34 * c.unit, c.alpha * 0.9, 1, 0);
-    for (let g = 0; g < 4; g++) {
-      const up = g < 2 ? 1 : -1;
-      const x = (g % 2 ? 1 : -1) * 0.76, y = (g < 2 ? 1 : -1) * 0.66, z = (g % 3 ? -0.16 : 0.16) + Math.sin(t * 0.7 + g * 1.6) * 0.05;
-      const live = 0.5 + 0.5 * Math.sin(t * 0.9 - g * 1.57), on = smooth(g * 10, g * 10 + 8, joined);
-      q.setFromAxisAngle(Z, (up * Math.PI) / 2);
-      block(0, x, y, z - 0.12, 1.28, 1.28, 0.06, 1, 0.12 + on * (0.16 + live * 0.22), 0, w4.copy(q), 1);
-      const centre = at(0, x, y, z - 0.02, new THREE.Vector3());
-      link(hub, centre, 0.05 * c.unit, c.alpha * on * 0.9, 0, (t * 0.35 + g * 0.25) % 1);
-      let i = 0;
-      const spots: THREE.Vector3[] = [];
-      for (let row = 0; row < 4; row++)
-        for (let k = 0; k <= row; k++, i++) {
-          const id2 = g * 10 + i, near = z + 0.06;
-          at(0, x + (k - row / 2) * 0.26, y + up * (0.45 - row * 0.225), near, v);
-          spots.push(v.clone());
-          const lit = smooth(id2, id2 + 1.6, joined), pop = bump(joined - id2 - 1.6, 1.6) * 0.5;
-          v.toArray(dotP.array, id2 * 3);
-          dotK.setXYZW(id2, 0.082 * c.unit * (0.55 + 0.45 * lit + pop * 0.3), 0.25 + lit * (0.72 + live * 0.35) + pop, c.alpha * (0.35 + 0.65 * lit), g % 3 ? 1 : 0);
-        }
-      // Each person is linked to the one above, so a team reads as a team
-      const parent = [0, 0, 0, 1, 1, 2, 3, 4, 4, 5];
-      for (let k = 1; k < 10; k++) link(spots[parent[k]], spots[k], 0.028 * c.unit, c.alpha * on * 0.5, 0, 0.95);
-    }
+    TEAMS.forEach((team, g) => {
+      const [cx, cy, cz] = team.centre, live = 0.5 + 0.5 * Math.sin(t * 0.9 - g * 1.57), on = smooth(g * 10, g * 10 + 8, joined);
+      const lead = at(0, cx, cy, cz, new THREE.Vector3());
+      // A soft pool of light holds each team together
+      link(lead, lead, 0.95 * c.unit, c.alpha * on * (0.16 + live * 0.08), 1, 0);
+      const spots = team.people.map((p, k) => {
+        const i = g * 10 + k, r = rand(i, 5) * 6.3;
+        const drift = 0.018;
+        at(0, cx + p.x + Math.sin(t * 0.8 + r) * drift, cy + p.y + Math.cos(t * 0.7 + r * 2) * drift, cz + p.z, v);
+        const lit = smooth(i, i + 1.6, joined), pop = bump(joined - i - 1.6, 1.6) * 0.5, near = 0.5 + p.z;
+        v.toArray(dotP.array, i * 3);
+        dotK.setXYZW(i, (0.07 + near * 0.026) * c.unit * (0.55 + 0.45 * lit + pop * 0.3), 0.25 + lit * (0.5 + near * 0.4 + live * 0.3) + pop, c.alpha * (0.35 + 0.65 * lit), g % 3 ? 1 : 0);
+        return v.clone();
+      });
+      link(hub, spots[0], 0.05 * c.unit, c.alpha * on * 0.9, 0, (t * 0.35 + g * 0.25) % 1);
+      for (let k = 1; k < 10; k++) link(spots[team.parent[k]], spots[k], 0.03 * c.unit, c.alpha * on * 0.55, 0, 0.95);
+    });
   }
-  const w4 = new THREE.Quaternion();
 
   function releases(t: number) {
     const c = cells[1], cycle = 6.4, now = t % cycle, day = (now / 4.4) * DAYS, floor = -1.02;
@@ -199,13 +223,17 @@ export function createImpact(shared: Record<string, THREE.IUniform>, shadowMap: 
   }
 
   function outages(t: number) {
-    const c = cells[3], now = t % 8, front = -1.9 + 3.8 * smooth(1.3, 3.5, now), keep = 1 - smooth(7.2, 7.9, now);
+    // Plays once and stays on the result: the repair passes, then attention settles on the repaired part
+    const c = cells[3], front = -1.9 + 3.8 * smooth(1.3, 3.5, t), focus = smooth(3.7, 4.9, t);
     WINDOWS.forEach((x, k) => {
-      const done = smooth(x - 0.1, x + 0.25, front) * keep, healed = k === HEALED;
+      const done = smooth(x - 0.1, x + 0.25, front), healed = k === HEALED;
       const flick = 0.5 + 0.5 * Math.sin(t * 9 + k * 2.1);
-      block(3, x, 0, -0.16, 0.66, 1.5, 0.07, healed ? 1 - (1 - done) * 0.5 : 0.5 + done * 0.5, (1 - done) * (0.1 + flick * 0.2) + done * (healed ? 0.7 : 0.14), healed ? -1 + 2 * done : -1 + done);
+      const alpha = healed ? 0.5 + done * 0.5 : 0.5 + done * 0.5 - focus * 0.66;
+      const heat = (1 - done) * (0.1 + flick * 0.2) + done * (healed ? 0.62 + focus * 0.3 : 0.14 * (1 - focus));
+      block(3, x, 0, -0.16 + (healed ? focus * 0.14 : 0), 0.66, 1.5, 0.07, alpha, heat, healed ? -1 + 2 * done : -1 + done);
     });
-    uniforms.uSignal.value.set(front, keep, t, c.alpha);
+    uniforms.uSignal.value.set(front, 1, t, c.alpha);
+    uniforms.uFocus.value = focus;
     [[-1.6, -0.8], [1.6, -0.8], [1.6, 0.8], [-1.6, 0.8]].forEach(([x, y], i) => at(3, x, y, 0.1, v).toArray(sigP.array, i * 3));
   }
 

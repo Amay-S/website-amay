@@ -69,7 +69,7 @@ export const IMPACT = {
   port: [[0, 0, 0], [-1.5, -1.02, 0], [0.98, 0.1, 0.3], [-1.55, 0, 0.1]] as [number, number, number][],
   portTop: [[0, 0, 0], [-1.5, -1.02, 0], [0, 1.02, 0], [0, 0.75, -0.16]] as [number, number, number][],
   /** The clearest moment of each object, held with reduced motion. */
-  rest: [3, 3.05, 5.4, 5.2],
+  rest: [3, 3.05, 5.4, 6],
 };
 
 /** Ribbon count and team nodes: 4 workstreams, 10 people each (40+ engineers). */
