@@ -60,7 +60,7 @@
   "experience": [
     {
       "id": "finomics",
-      "role": "Senior Technical Program Manager",
+      "role": "Technical Program Manager",
       "company": "Finomics",
       "type": "Hybrid",
       "location": "Chandler, AZ",
@@ -68,13 +68,18 @@
       "endDate": "Present",
       "current": true,
       "bullets": [
-        "Own and drive the technical product roadmap for AI/ML-powered FinOps solutions, including cost recommendation engines, anomaly detection, predictive forecasting models, and an AI chatbot. Translate business requirements and PRDs into technical specifications, architectural milestones, and production releases from inception to deployment.",
-        "Lead Agile/Scrum delivery across 4 concurrent workstreams for 40+ distributed engineers and QA across multiple time zones; run 1-week sprint cadences, facilitate technical whiteboard sessions to troubleshoot complex implementation issues, and actively remove blockers to accelerate delivery cycles.",
-        "Champion metric development and operational reporting by building Power BI tracking dashboards to monitor project health, delivery milestones, and complex feature requirements, directly aligning technical deliverables with broader platform value and customer onboarding goals.",
-        "Direct release management, CI/CD pipeline coordination, and third-party systems integrations, shipping 4+ zero-downtime production releases monthly with seamless progression across UAT, staging, and multi-region production environments.",
-        "Manage multi-cloud infrastructure budgets, resource allocation, and technical risk mitigation across workstreams; optimize compute across AWS and Azure to eliminate idle workloads and cut operational cloud spend by 15–20%.",
-        "Conduct competitive benchmarking and technical architecture reviews to guide feature feasibility, engineering prioritization, and go-to-market readiness, ensuring scalable system workflows that meet enterprise usability and performance standards.",
-        "Execute rigorous UAT and production validation across all platform releases, enterprise integrations, and AI/ML pipelines (invoice parsing, contract processing, forecasting), driving a 20% data integrity gain and predictable deployment cadences."
+        "Led a 20-person full-stack AI team to deliver an AI assistant end to end in 30 days, now live for multiple clients, with recommendations, budgeting, forecasting and leadership-ready reports.",
+        "Restricted data and actions by user role across 50 modules by designing the assistant’s UX, architecture and access controls.",
+        "Replaced Coupa and OCI contract management for a client by leading 5 engineers to build an end-to-end module.",
+        "Designed and built Finomics Tracker (React, Node.js, AWS), replacing Power BI dashboards and manual sprint reports with one live view of delivery for engineering and leadership, saving 8+ hours a week.",
+        "Shipped 7+ AI/ML FinOps modules, including recommendation engines, anomaly detection and forecasting, from PRD to production.",
+        "Delivered 95% of sprint commitments by leading Agile delivery across 4 workstreams and 40+ engineers and QA.",
+        "Direct release management and CI/CD, shipping 4+ zero-downtime production releases monthly.",
+        "Improved data integrity by 20% by leading UAT and validation of AI/ML pipelines and integrations.",
+        "Cut AWS and Azure spend by 15–20% by eliminating idle compute.",
+        "Removed engineering effort from each campaign send by owning Campaign Studio end to end, from requirements and architecture through testing. Reduced the risk of mis-sends and unwanted email by defining recipient review, test mode, unsubscribe compliance and role-based access.",
+        "Eliminated Sanity CMS licensing costs and enabled article publishing in 1-2 minutes by building direct website publishing into Campaign Studio.",
+        "Turned client requirements into launched features by writing specifications and partnering with engineering and leadership."
       ],
       "metrics": [
         {
@@ -115,11 +120,14 @@
       "endDate": "Aug 2025",
       "current": false,
       "bullets": [
-        "Developed and managed end-to-end technical solutions across the full SDLC, establishing shared goals with engineering and product partners to articulate technical milestones and guarantee on-time delivery.",
-        "Proactively identified technical risks and deployed mitigation strategies, implementing automated error-handling and rigorous quality assurance controls that reduced operational downtime by 25% and improved data integrity by 20%.",
-        "Led cross-functional engineering initiatives to automate weekly server refreshes and infrastructure operations, standardizing deployment workflows to eliminate non-value-add overhead.",
-        "Managed cross-functional program execution across multiple workstreams; facilitated technical syncs to resolve complex architecture and implementation blockers, driving continuous delivery momentum across distributed teams.",
-        "Designed measurement frameworks and ongoing reporting mechanisms to track delivery milestones and system reliability, proactively communicating critical dependencies and risks to stakeholders."
+        "Moved data engineering workloads from Azure to on-prem VMware in an air-gapped environment by planning the migration and coordinating engineering teams.",
+        "Delivered data engineering projects from requirements to production by aligning engineering and product partners on scope and milestones.",
+        "Reduced operational downtime by 25% by adding automated error handling and mitigating technical risks.",
+        "Improved data integrity by 20% by implementing rigorous quality assurance controls.",
+        "Saved 5+ hours a week by leading cross-functional automation of server refreshes and deployments.",
+        "Aligned engineering and product partners on technical milestones by defining shared goals across the full SDLC.",
+        "Gave stakeholders visibility into delivery and system reliability by designing reporting and measurement frameworks.",
+        "Resolved architecture blockers by facilitating technical design discussions across distributed teams."
       ],
       "metrics": [
         {
