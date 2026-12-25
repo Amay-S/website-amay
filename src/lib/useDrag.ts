@@ -26,6 +26,7 @@ export function useDrag({ onStart, onMove, onDrop, onCancel }: Options) {
     const by = { x: e.clientX - p.x, y: e.clientY - p.y };
     if (!p.on) {
       if (Math.hypot(by.x, by.y) < 6) return null;
+      if (e.pointerType === "touch" && Math.abs(by.y) > Math.abs(by.x)) return null; // a scroll
       p.on = dragged.current = true;
       onStart?.(p.id);
     }

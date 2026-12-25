@@ -3,6 +3,9 @@ import { type Demo, scene, useScene } from "@/three/store";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** The clock the scenes use too, so the page and the 3D agree on when a run began. */
+export const clock = () => performance.now();
+
 /**
  * Connects an interactive project to its 3D scene (src/three/projects). `labels` is how many
  * buttons and captions the scene keeps on their objects.

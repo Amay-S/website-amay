@@ -5,6 +5,7 @@ import { plural, site } from "@/lib/site";
 import { Section } from "../ui";
 import AnswerDesk from "./AnswerDesk";
 import CampaignDesk from "./CampaignDesk";
+import CampusDesk from "./CampusDesk";
 import CaseStudy from "./CaseStudy";
 import ForecastDesk from "./ForecastDesk";
 import PipelineDesk from "./PipelineDesk";
@@ -23,6 +24,7 @@ const DEMOS: Record<string, ComponentType> = {
   "compliance-chatbot": AnswerDesk,
   "obesity-projection": ForecastDesk,
   "etl-pipeline": PipelineDesk,
+  "tmu-guide": CampusDesk,
 };
 
 /** A 3D selector and one open case study. All seven are in the page's HTML; the closed ones are hidden. */

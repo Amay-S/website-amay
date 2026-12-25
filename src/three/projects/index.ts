@@ -11,4 +11,5 @@ export const DEMOS: Record<string, () => Promise<Create>> = {
   "compliance-chatbot": () => import("./chatbot").then((m) => m.createChatbot),
   "obesity-projection": () => import("./obesity").then((m) => m.createObesity),
   "etl-pipeline": () => import("./pipeline").then((m) => m.createPipeline),
+  "tmu-guide": () => import("./guide").then((m) => m.createGuide),
 };

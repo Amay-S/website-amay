@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { type EtlData, etlLayout, lane, MAX, PIECES, times, total } from "@/three/projects/etl";
 import { cx } from "../ui";
 import DemoFrame, { Bars, Choice, demoButtonMain } from "./DemoFrame";
-import { useDemo, usePreview } from "./useDemo";
+import { clock, useDemo, usePreview } from "./useDemo";
 
 const COUNTS = Array.from({ length: MAX }, (_, i) => i + 1);
 const crew = (n: number) => `${n} ${n === 1 ? "worker" : "workers"}`;
@@ -50,7 +50,7 @@ export default function PipelineDesk() {
       setRan((r) => (r.includes(n) ? r : [...r, n]));
       setSaid(`Run complete. ${crew(n)}, ${total(n).toFixed(1)} seconds.`);
     };
-    setStart(performance.now());
+    setStart(clock());
     if (calm()) return end();
     if (!quiet) setSaid(`Running with ${crew(n)}.`);
     for (let j = 0; j < PIECES; j++) later(times(j, n).land * 1000, () => setPlaced(j + 1));
