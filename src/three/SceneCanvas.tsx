@@ -33,8 +33,8 @@ export default function SceneCanvas() {
   // Stop rendering entirely while no 3D area is on screen
   useEffect(() => {
     const check = () => {
-      const { stageEl, shipEl, impact, gallery, demo } = scene.get();
-      const on = [stageEl, shipEl, ...(impact?.cells ?? []), gallery?.box, demo?.area, demo?.signal].some((el) => {
+      const { stageEl, shipEl, impact, gallery, demos } = scene.get();
+      const on = [stageEl, shipEl, ...(impact?.cells ?? []), gallery?.box, ...Object.values(demos).flatMap((d) => (d ? [d.area, d.signal] : []))].some((el) => {
         if (!el) return false;
         const r = el.getBoundingClientRect();
         return r.bottom > -80 && r.top < innerHeight + 80;

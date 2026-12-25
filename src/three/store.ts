@@ -2,10 +2,17 @@
 
 import { useSyncExternalStore } from "react";
 
-/** The project being shown. Its page elements are the anchors; `data` is what the visitor has done so far. */
+/** Places in the page with a 3D scene of their own, from top to bottom. The core docks at each in turn. */
+export const PLACES = ["about", "experience", "project", "skills", "credentials", "contact"] as const;
+export type Place = (typeof PLACES)[number];
+
+/** A section or project being shown. Its page elements are the anchors; `data` is what the visitor has done so far. */
 export type Demo = {
   id: string;
-  /** The main 3D area, and the smaller one with the core and the outcome. */
+  /**
+   * The main 3D area, and where the core docks: for projects a smaller area with the core
+   * above the outcome, elsewhere a box drawn tightly around the core.
+   */
   area: HTMLElement;
   signal: HTMLElement;
   /** Buttons and captions the scene keeps on their 3D objects. */
@@ -47,9 +54,9 @@ export type SceneState = {
   impact: { home: HTMLElement; cells: HTMLElement[]; texts: HTMLElement[] } | null;
   /** The project selector: its box, one element per project, and which is chosen or under the mouse. */
   gallery: { box: HTMLElement; items: HTMLElement[]; active: number; hover: number | null } | null;
-  demo: Demo | null;
-  /** Id of the project whose 3D is drawing, or "failed" when its code could not be loaded. */
-  demoLive: string | null;
+  demos: Partial<Record<Place, Demo>>;
+  /** Id of the scene drawing in each place, or "failed" when its code could not be loaded. */
+  demoLive: Partial<Record<Place, string>>;
 };
 
 let state: SceneState = {
@@ -68,8 +75,8 @@ let state: SceneState = {
   shipPaused: false,
   impact: null,
   gallery: null,
-  demo: null,
-  demoLive: null,
+  demos: {},
+  demoLive: {},
 };
 
 const listeners = new Set<() => void>();

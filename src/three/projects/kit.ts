@@ -19,6 +19,8 @@ export type DemoFrame = {
   /** The core in world space: it sits at the top of the signal area. */
   core: THREE.Vector3;
   coreRadius: number;
+  /** 0 to 1: how far the core has arrived here (and not yet left for the next place). */
+  docked: number;
 };
 
 /** One project's 3D. Created when the project is chosen, disposed when another one is. */
@@ -161,7 +163,7 @@ export function createKit(shared: Record<string, THREE.IUniform>, count: { piece
     /** The usual lights: main area to outcome (from `a` to `b`), up to the core, and a pool under the outcome. */
     join(a: THREE.Vector3, b: THREE.Vector3, top: THREE.Vector3, progress: number, ready: number, radius: number): void {
       kit.link(a, b, 0.07, 0.15 + progress * 0.85, 0, f.reduced ? 0.95 : (kit.time * 0.45) % 1);
-      kit.link(top, new THREE.Vector3(f.core.x, f.core.y - f.coreRadius * 0.98, 0), 0.07, 0.25 + progress * 0.75, 0, f.reduced ? 0.95 : (kit.time * 0.6 + 0.4) % 1);
+      kit.link(top, new THREE.Vector3(f.core.x, f.core.y - f.coreRadius * 0.98, 0), 0.07, (0.25 + progress * 0.75) * f.docked, 0, f.reduced ? 0.95 : (kit.time * 0.6 + 0.4) % 1);
       kit.glow(kit.mid.copy(b).lerp(top, 0.5).setZ(-0.3), radius, progress * 0.07 + ready * 0.08);
     },
     mid: new THREE.Vector3(),

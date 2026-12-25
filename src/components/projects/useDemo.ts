@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Demo, scene, useScene } from "@/three/store";
+import { type Demo, type Place, scene, useScene } from "@/three/store";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -7,14 +7,14 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const clock = () => performance.now();
 
 /**
- * Connects an interactive project to its 3D scene (src/three/projects). `labels` is how many
+ * Connects a section or interactive project to its 3D scene (src/three/projects/index.ts). `labels` is how many
  * buttons and captions the scene keeps on their objects.
  *
  * mode "3d": the scene draws and moves them. "css": no 3D, the page does it. "wait": the
  * 3D is a moment away, so nothing is shown rather than the plain version flashing by.
  */
-export function useDemo(id: string, labels: number, data: unknown) {
-  const mode = useScene((s) => (s.demoLive === id ? "3d" : s.failed || !s.live || s.demoLive === "failed" ? "css" : "wait"));
+export function useDemo(id: string, labels: number, data: unknown, place: Place = "project") {
+  const mode = useScene((s) => (s.demoLive[place] === id ? "3d" : s.failed || !s.live || s.demoLive[place] === "failed" ? "css" : "wait"));
   const area = useRef<HTMLDivElement>(null);
   const signal = useRef<HTMLDivElement>(null);
   const nodes = useRef<HTMLElement[]>([]);
@@ -31,15 +31,15 @@ export function useDemo(id: string, labels: number, data: unknown) {
 
   // Every render may have changed what the visitor did, so every render tells the scene
   useEffect(() => {
-    scene.set({ demo: { id, area: area.current!, signal: signal.current!, labels: nodes.current, now: now.current, data } });
+    scene.set({ demos: { ...scene.get().demos, [place]: { id, area: area.current!, signal: signal.current!, labels: nodes.current, now: now.current, data } } });
   });
   useEffect(() => {
     const pending = timers;
     return () => {
       pending.current.forEach(clearTimeout);
-      scene.set({ demo: null });
+      scene.set({ demos: { ...scene.get().demos, [place]: undefined } });
     };
-  }, []);
+  }, [place]);
 
   const later = useCallback((ms: number, fn: () => void) => void timers.current.push(window.setTimeout(fn, ms)), []);
   const stop = useCallback(() => {

@@ -3,8 +3,9 @@ import type { DemoScene } from "./kit";
 
 type Create = (shared: Record<string, THREE.IUniform>) => DemoScene;
 
-/** The 3D of each project, downloaded only when that project is opened. */
+/** The 3D of each project and section, downloaded only when it is opened or comes near. */
 export const DEMOS: Record<string, () => Promise<Create>> = {
+  about: () => import("./about").then((m) => m.createAbout),
   "pmo-tracker": () => import("./pmo").then((m) => m.createPmo),
   "campaign-studio": () => import("./campaign").then((m) => m.createCampaign),
   "medical-doc-analyzer": () => import("./medical").then((m) => m.createMedical),
