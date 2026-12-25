@@ -258,6 +258,7 @@
       "subtitle": "Delivery analytics & AI assistant",
       "dates": "Oct 2026",
       "association": "Finomics",
+      "role": "Solo project. I defined the requirements, designed the experience and built the app end to end.",
       "bullets": [
         "Designed and built an internal web app that gives engineering and leadership one live view of delivery, replacing sprint reports that were put together by hand.",
         "Sprint reporting, velocity trends, forecasting and roadmap views in one place.",
@@ -281,6 +282,7 @@
       "subtitle": "Email campaign platform",
       "dates": "Sep 2026",
       "association": "Finomics",
+      "role": "Solo project. I handled everything from requirements and architecture to coding, send safeguards and testing.",
       "bullets": [
         "Owned an internal platform for composing and sending newsletters and targeted announcements, end to end from requirements and architecture through testing.",
         "Newsletter builder and one-off sender, with previews and saved drafts.",
@@ -301,42 +303,41 @@
       "id": "medical-doc-analyzer",
       "title": "Medical Doc Analyzer",
       "shortTitle": "Medical Doc Analyzer",
-      "subtitle": "AWS NLP pipeline",
+      "subtitle": "Document analysis with NLP",
       "dates": "Jan 2026 – Feb 2026",
       "association": "",
+      "role": "Solo project. I designed and built the pipeline and data model, and wrote the security documentation.",
       "bullets": [
-        "Architected and engineered an end-to-end NLP data pipeline on AWS to analyze medical datasets using Amazon Comprehend.",
-        "Automated data ingestion workflows by uploading datasets to Amazon S3 via the AWS CLI, processing and structuring the outputs into standardized JSON payloads, and storing results in DynamoDB for low-latency querying.",
-        "Maintained full data dictionary documentation and designed the schema-less storage layer to ensure efficient querying and seamless data retrieval by downstream analytics teams.",
-        "Drafted strict documentation for data security and governance, implementing secure IAM inline policies following the principle of least-privilege access alongside mandatory S3 bucket encryption and object versioning for project isolation."
+        "Designed and built an end-to-end pipeline on AWS that uses natural language processing to analyze medical text.",
+        "Automated the path from raw documents to structured, searchable results.",
+        "Documented the data so results are easy to find and use.",
+        "Wrote the data security and governance documentation."
       ],
       "result": "",
       "tags": [
         "Python",
-        "Amazon S3",
-        "Amazon Comprehend",
-        "Amazon DynamoDB",
-        "IAM"
+        "AWS",
+        "NLP"
       ]
     },
     {
       "id": "compliance-chatbot",
-      "title": "AWS-Powered Global Compliance Chatbot",
+      "title": "Compliance Chatbot",
       "shortTitle": "Compliance Chatbot",
-      "subtitle": "Generative AI & RAG",
+      "subtitle": "Generative AI assistant",
       "dates": "Mar 2025 – Apr 2025",
       "association": "Toronto Metropolitan University",
+      "role": "Solo project. I wrote the PRD, designed the solution, then built a working version.",
       "bullets": [
-        "Authored a comprehensive Product Requirement Document (PRD) and defined the feature scope to build a compliance chatbot utilizing Retrieval-Augmented Generation (RAG) through Amazon Q Business to deliver country-specific forestry regulation insights.",
-        "Designed the underlying data ingestion architecture, utilizing Amazon S3 as a scalable data lake to centralize, version, and manage cross-border compliance documentation.",
-        "Mapped out user persona workflows to optimize chatbot prompt accuracy, enabling employees across continents to instantly query multi-country regulations and drastically reduce manual research time.",
-        "Created detailed system administration documentation, mapping content-source connectors and data access controls to ensure the chatbot strictly surfaces information based on defined user authorization levels."
+        "Wrote the Product Requirements Document (PRD), defined the scope and built a working chatbot that answers questions about compliance rules.",
+        "Planned how compliance documents are brought together and kept up to date in one place.",
+        "Mapped user workflows to improve answer accuracy and reduce manual research time.",
+        "Wrote the administration guide, including how answers respect each user's level of access."
       ],
       "result": "",
       "tags": [
-        "Amazon Q Business",
-        "Amazon S3",
-        "AI/ML",
+        "AWS",
+        "Generative AI",
         "RAG"
       ]
     },
@@ -347,6 +348,7 @@
       "subtitle": "Data mining & machine learning",
       "dates": "Nov 2024 – Dec 2024",
       "association": "Toronto Metropolitan University",
+      "role": "Solo project. I handled the full data lifecycle, from choosing evaluation metrics to validating the model and reporting results.",
       "bullets": [
         "Managed the full data lifecycle for a predictive machine learning model to estimate predictions in the Obesity dataset, from establishing initial evaluation metrics to executing feature prioritization and selecting core algorithms.",
         "Spearheaded data preprocessing workflows, feature selection, missing value imputation, and Principal Component Analysis (PCA) to streamline high-dimensional datasets while documenting feature importance scores.",
@@ -364,25 +366,24 @@
     },
     {
       "id": "etl-pipeline",
-      "title": "ETL Pipeline with PySpark API and HDFS",
+      "title": "ETL Pipeline with PySpark",
       "shortTitle": "PySpark ETL Pipeline",
       "subtitle": "Big data engineering",
       "dates": "Sep 2024 – Oct 2024",
       "association": "Toronto Metropolitan University",
+      "role": "Solo project. I wrote the technical specification and built the cluster and transformation logic.",
       "bullets": [
-        "Developed a comprehensive technical specification layout to build a scalable, end-to-end ETL pipeline, configuring a multi-node Apache Hadoop cluster on Oracle Virtual Machines to process large-scale wood product datasets.",
-        "Engineered robust PySpark transformation logic to convert raw datasets into highly optimized, compressed Apache Parquet columnar formats within HDFS.",
-        "Authored performance optimization runbooks analyzing formats, custom data partitioning strategies, schema enforcement rules, and access patterns to drastically improve query performance and minimize storage costs.",
-        "Built technical documentation and performance dashboards to track, analyze, and communicate pipeline efficiency metrics, compute utilization, and data integrity milestones."
+        "Wrote the technical specification and built an end-to-end ETL pipeline to process large datasets.",
+        "Developed PySpark transformations that turn raw data into compact, analysis-ready formats.",
+        "Wrote performance guides aimed at faster queries and lower storage costs.",
+        "Built dashboards and documentation to track pipeline efficiency and data quality."
       ],
       "result": "",
       "tags": [
         "Python",
-        "Apache Hadoop",
-        "HDFS",
         "Apache Spark",
-        "SQL",
-        "Oracle VM"
+        "Apache Hadoop",
+        "SQL"
       ]
     },
     {
@@ -392,6 +393,7 @@
       "subtitle": "University web application",
       "dates": "Sep 2023 – Dec 2023",
       "association": "Toronto Metropolitan University",
+      "role": "Group project with a team of about four.",
       "bullets": [
         "Designed and developed the “TMU Guide” web application for Toronto Metropolitan University, where students can access all the programs, events, news, and other info that the university has to offer within one platform.",
         "Integrated a unique feature called “WIZARD” that assists students in navigating news, events, and detailed information about clubs, departments, offices, and offerings by processing user queries and providing relevant links or data.",

@@ -181,6 +181,10 @@ export default function Projects() {
                   </div>
 
                   <aside className="flex flex-col gap-6 border-t border-border bg-bg-subtle/60 p-5 sm:p-6 md:border-t-0 md:border-l">
+                    <div>
+                      <p className="label text-fg-subtle">My role</p>
+                      <p className="mt-2 text-sm leading-relaxed text-fg-muted">{p.role}</p>
+                    </div>
                     {p.result && (
                       <div>
                         <p className="label text-success">Result</p>
