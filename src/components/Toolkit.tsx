@@ -144,7 +144,7 @@ export default function Toolkit() {
             asList ? "right-1/2 top-2 h-16 w-16 translate-x-1/2 lg:right-6 lg:top-0 lg:translate-x-0" : "left-1/2 top-[16rem] h-[5rem] w-[5rem] -translate-x-1/2 -translate-y-1/2 short:top-[10.5rem] short:h-[4rem] short:w-[4rem] lg:top-[17.5rem] lg:h-[7.5rem] lg:w-[7.5rem]",
           )}
         />
-        <div ref={stage} hidden={list} className={cx("relative select-none", "h-[32rem] short:h-[21rem] lg:h-[35rem]")}>
+        <div ref={stage} hidden={list} className={cx("relative select-none overflow-x-clip", "h-[32rem] short:h-[21rem] lg:h-[35rem]")}>
           {skillGroups.map((g, i) => (
             <button
               key={g.id}
