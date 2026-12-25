@@ -133,7 +133,7 @@ export default function CampaignDesk() {
 
   return (
     <DemoFrame
-      draft
+      confidential
       areaRef={area}
       signalRef={signal}
       areaLabel="Sample envelopes, three audience groups and a safety check"

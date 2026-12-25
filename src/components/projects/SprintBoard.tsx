@@ -96,6 +96,7 @@ export default function SprintBoard() {
 
   return (
     <DemoFrame
+      confidential
       areaRef={area}
       signalRef={signal}
       areaLabel="Sprint board with sample tasks"

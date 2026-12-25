@@ -99,7 +99,6 @@ export default function CampusDesk() {
 
   return (
     <DemoFrame
-      draft
       areaRef={area}
       signalRef={signal}
       areaLabel="Invented sample campus with eight buildings"

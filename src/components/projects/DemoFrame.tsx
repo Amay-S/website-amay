@@ -31,8 +31,8 @@ export function Choice<T extends string | number>({ legend, name, options, value
 }
 
 type Props = {
-  /** Text still waiting for approval: marked on the development server only. */
-  draft?: boolean;
+  /** Work done inside a company. Everything else says it is a concept, not the real product. */
+  confidential?: boolean;
   /** Extra words after the standard label. */
   note?: string;
   controls?: ReactNode;
@@ -56,18 +56,16 @@ type Props = {
 };
 
 /** The frame every interactive project shares: labels, main area, outcome with status and Reset, help. */
-export default function DemoFrame({ draft: isDraft, note, controls, areaRef, signalRef, areaLabel, areaClass, areaProps, signalFallback, children, status, detail, tone, actions, onReset, help, helpId, said }: Props) {
-  const draft = process.env.NODE_ENV === "development" && isDraft;
+export default function DemoFrame({ confidential, note, controls, areaRef, signalRef, areaLabel, areaClass, areaProps, signalFallback, children, status, detail, tone, actions, onReset, help, helpId, said }: Props) {
   return (
-    <div className={cx("grid gap-x-8 gap-y-3 short:grid-cols-[minmax(0,1fr)_12rem] lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-12", draft && "outline-1 outline-offset-8 outline-dashed outline-warning")}>
-      {draft && <p className="label text-warning short:col-span-2 lg:col-span-2">Draft text for approval (this note shows on the development server only)</p>}
+    <div className="grid gap-x-8 gap-y-3 short:grid-cols-[minmax(0,1fr)_12rem] lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-12">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 short:col-span-2 lg:col-span-2">
         <p className="text-sm font-medium text-fg">
           Interactive concept, sample data{note && <span className="ml-3 rounded-full border border-border-strong px-2.5 py-1 text-xs text-fg-muted">{note}</span>}
         </p>
         <p className="flex items-center gap-2 text-sm text-fg-muted">
-          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          Confidential work. Visuals are conceptual.
+          {confidential && <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+          {confidential ? "Confidential work. Visuals are conceptual." : "Concept visual, not the real product."}
         </p>
       </div>
       {controls && <div className="mt-2 flex flex-wrap items-end gap-x-8 gap-y-4 short:col-span-2 lg:col-span-2">{controls}</div>}

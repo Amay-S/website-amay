@@ -75,7 +75,6 @@ export default function ForecastDesk() {
 
   return (
     <DemoFrame
-      draft
       note="Illustrative data"
       controls={
         <Choice

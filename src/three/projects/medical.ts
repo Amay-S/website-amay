@@ -5,12 +5,12 @@ import { BLOCKS, found, KINDS, type ScanData, scanLayout } from "./scan";
 /**
  * Medical Doc Analyzer: a glass scanner crosses a blank page. Each generic block it passes
  * lifts off, flies to its group and becomes a tidy tile, leaving its outline behind. The
- * outcome is an index: three columns that fill up, then close into one block.
+ * outcome is a file: one thin sheet per block, standing in order, with a tab for its group.
  */
 const N = BLOCKS.length;
 
 export function createMedical(shared: Record<string, THREE.IUniform>): DemoScene {
-  const kit = createKit(shared, { pieces: 1 + 3 + N * 2 + 3 + N, links: 3 + N + 2 });
+  const kit = createKit(shared, { pieces: 1 + 3 + N * 2 + 3 + N * 2, links: 3 + N + 2 });
   const tiles = BLOCKS.map(() => ({ body: new Body(), go: 0, heat: 0, pick: 0, lit: 0 }));
   const shelf = [0, 0, 0];
   let picked = 0, held = 0;
@@ -69,26 +69,27 @@ export function createMedical(shared: Record<string, THREE.IUniform>): DemoScene
     kit.label(f.el.labels[0], p);
     f.el.now[0] = { x: sx, y: cy };
 
-    // The index: a column per group, a plate per block, closing into one
+    // The file: sheets stand one behind the other, sorted by group, each with a staggered tab
     out.ready = ease(out.ready, landed === N && done ? 1 : 0, 4.5);
     out.progress = ease(out.progress, landed / N, 5);
-    const shut = out.ready, plate = plan.size * 0.36, step = Math.min(plan.room / 6, 22), thick = step * 0.62;
-    t.setFromEuler(e.set(0.42 + f.tiltX, -0.62 + f.tiltY * 1.5, 0));
-    kit.sig(plan.x, plan.y + step * 0.5, 0, c);
-    const seen = [0, 0, 0], flat = kit.flat;
+    const shut = out.ready, sheetW = plan.size * 1.02, sheetH = plan.size * 0.74, step = plan.size * (0.105 - shut * 0.032), flat = kit.flat;
+    t.setFromEuler(e.set(0.5 + f.tiltX, -0.5 + f.tiltY * 1.5, 0));
+    kit.sig(plan.x, plan.y + plan.size * 0.06, 0, c);
+    const seen = [0, 0, 0];
     BLOCKS.forEach((k, i) => {
-      const rank = seen[k.kind]++, lit = tiles[i].go > 0.95 && has[i] ? 1 : 0;
+      const place = k.kind * 4 + seen[k.kind]++, lit = tiles[i].go > 0.95 && has[i] ? 1 : 0;
       tiles[i].heat = ease(tiles[i].heat, lit, 8);
-      const h = tiles[i].heat, open = 1 + (1 - shut) * 0.28;
-      a.set((k.kind - 1) * plate * open, (rank - 1.5) * (step * (1 - shut) + thick * shut), 0).multiplyScalar(flat).applyQuaternion(t).add(c);
-      q.copy(t).multiply(FLAT);
-      kit.block(a, q, plate * (1 - 0.02 * (1 - shut)), plan.size * 0.8, thick, 0.16 + 0.84 * h, h * (0.35 + shut * 0.35) + (d.pick === k.kind ? h * 0.6 * (1 - shut) : 0), shut * h);
+      const h = tiles[i].heat, z = (5.5 - place) * step, mine = d.pick === k.kind ? h * (1 - shut * 0.4) : 0, y = (1 - h) * -sheetH * 0.12 + mine * sheetH * 0.12;
+      a.set(0, y, z).multiplyScalar(flat).applyQuaternion(t).add(c);
+      kit.block(a, t, sheetW, sheetH, 2.5, 0.1 + h * 0.72, h * 0.16 + mine * 0.5);
+      a.set((k.kind - 1) * sheetW * 0.32, y + sheetH * 0.5 + sheetH * 0.075, z).multiplyScalar(flat).applyQuaternion(t).add(c);
+      kit.block(a, t, sheetW * 0.27, sheetH * 0.15, 3.5, 0.1 + h * 0.9, h * 0.6 + mine * 0.5, shut * h);
     });
     if (kit.below) kit.at(m.left + m.shelfW * 0.86, page.y + page.h, -16, a);
     else kit.at(m.left + m.shelfW, page.y + page.h / 2, -16, a);
     b.copy(c);
     b.x += (kit.below ? 1 : -1) * plan.size * 0.72 * flat;
-    c.y += step * 2.4 * flat;
+    c.y += plan.size * 0.62 * flat;
     kit.join(a, b, c, Math.max(out.progress, flying ? 0.3 : 0), out.ready, plan.size * 1.5);
     kit.end();
   }
@@ -96,4 +97,3 @@ export function createMedical(shared: Record<string, THREE.IUniform>): DemoScene
   const out: DemoScene = { root: kit.root, uniforms: kit.uniforms, blended: kit.blended, ready: 0, progress: 0, update, dispose: kit.dispose };
   return out;
 }
-const FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));

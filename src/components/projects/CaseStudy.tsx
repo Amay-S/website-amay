@@ -2,12 +2,10 @@ import { ArrowRight } from "lucide-react";
 import type { ComponentType } from "react";
 import type { Project } from "@/lib/site";
 import { btnGhost, btnPrimary, cx } from "../ui";
-import { PROBLEM_DRAFTS } from "./drafts";
 
 /** One case study, in the same order for every project: problem, role, how it worked (with its interactive concept), result, stack. */
 export default function CaseStudy({ project: p, open, next, Demo }: { project: Project; open: boolean; next: Project; Demo?: ComponentType }) {
   const [summary, ...parts] = p.bullets;
-  const draft = process.env.NODE_ENV === "development" && !p.problem ? PROBLEM_DRAFTS[p.id] : "";
   return (
     <article id={`projects/${p.id}`} aria-labelledby={`${p.id}-title`} hidden={!open} className="scroll-mt-3">
       <div className="grid gap-x-12 gap-y-7 lg:grid-cols-2">
@@ -28,14 +26,10 @@ export default function CaseStudy({ project: p, open, next, Demo }: { project: P
           </h3>
         </header>
         <div className="space-y-5">
-          {(p.problem || draft) && (
-            <div className={cx(draft && "rounded-lg outline-1 outline-offset-8 outline-dashed outline-warning")}>
-              <h4 className="label text-fg-subtle">
-                Problem {draft && <span className="text-warning">(draft for approval, not on the site)</span>}
-              </h4>
-              <p className="mt-2 leading-relaxed text-fg">{p.problem || draft}</p>
-            </div>
-          )}
+          <div>
+            <h4 className="label text-fg-subtle">Problem</h4>
+            <p className="mt-2 leading-relaxed text-fg">{p.problem}</p>
+          </div>
           <div>
             <h4 className="label text-fg-subtle">My role</h4>
             <p className="mt-2 leading-relaxed text-fg">{p.role}</p>

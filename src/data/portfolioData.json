@@ -149,9 +149,9 @@
   ],
   "skillsDashboard": [
     {
-      "value": "4+",
+      "value": "3",
       "label": "Cloud Platforms",
-      "detail": "AWS · Microsoft Azure · Google Cloud Platform (GCP) · 21Vianet (Azure China)",
+      "detail": "AWS · Microsoft Azure · Google Cloud Platform (GCP)",
       "icon": "cloud"
     },
     {
@@ -283,7 +283,7 @@
       "subtitle": "Email campaign platform",
       "dates": "Sep 2026",
       "association": "Finomics",
-      "problem": "",
+      "problem": "Every campaign send took engineering effort and carried a risk of mis-sends.",
       "role": "Solo project. I handled everything from requirements and architecture to coding, send safeguards and testing.",
       "bullets": [
         "Owned an internal platform for composing and sending newsletters and targeted announcements, end to end from requirements and architecture through testing.",
@@ -308,7 +308,7 @@
       "subtitle": "Document analysis with NLP",
       "dates": "Jan 2026 – Feb 2026",
       "association": "",
-      "problem": "",
+      "problem": "Medical text sat in raw documents, with no structured way to search it or use the results.",
       "role": "Solo project. I designed and built the pipeline and data model, and wrote the security documentation.",
       "bullets": [
         "Designed and built an end-to-end pipeline on AWS that uses natural language processing to analyze medical text.",
@@ -330,7 +330,7 @@
       "subtitle": "Generative AI assistant",
       "dates": "Mar 2025 – Apr 2025",
       "association": "Toronto Metropolitan University",
-      "problem": "",
+      "problem": "Finding an answer about compliance rules meant slow, manual research across separate documents.",
       "role": "Solo project. I wrote the PRD, designed the solution, then built a working version.",
       "bullets": [
         "Wrote the Product Requirements Document (PRD), defined the scope and built a working chatbot that answers questions about compliance rules.",
@@ -352,7 +352,7 @@
       "subtitle": "Data mining & machine learning",
       "dates": "Nov 2024 – Dec 2024",
       "association": "Toronto Metropolitan University",
-      "problem": "",
+      "problem": "It was not clear which factors in the data mattered most, or how well a model could predict from them.",
       "role": "Solo project. I handled the full data lifecycle, from choosing evaluation metrics to validating the model and reporting results.",
       "bullets": [
         "Managed the full data lifecycle for a predictive machine learning model to estimate predictions in the Obesity dataset, from establishing initial evaluation metrics to executing feature prioritization and selecting core algorithms.",
@@ -376,7 +376,7 @@
       "subtitle": "Big data engineering",
       "dates": "Sep 2024 – Oct 2024",
       "association": "Toronto Metropolitan University",
-      "problem": "",
+      "problem": "Large raw datasets were slow to query and costly to store in their original form.",
       "role": "Solo project. I wrote the technical specification and built the cluster and transformation logic.",
       "bullets": [
         "Wrote the technical specification and built an end-to-end ETL pipeline to process large datasets.",
@@ -399,7 +399,7 @@
       "subtitle": "University web application",
       "dates": "Sep 2023 – Dec 2023",
       "association": "Toronto Metropolitan University",
-      "problem": "",
+      "problem": "Students needed an easy way to find university programs, events, news and schedules in one place.",
       "role": "Group project with a team of about four.",
       "bullets": [
         "Worked in a team of about four to design and develop the “TMU Guide” web application for Toronto Metropolitan University, where students can access all the programs, events, news, and other info that the university has to offer within one platform.",

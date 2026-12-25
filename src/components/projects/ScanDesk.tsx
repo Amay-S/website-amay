@@ -74,7 +74,6 @@ export default function ScanDesk() {
 
   return (
     <DemoFrame
-      draft
       areaRef={area}
       signalRef={signal}
       areaLabel="Blank sample document, a scanner and three groups"

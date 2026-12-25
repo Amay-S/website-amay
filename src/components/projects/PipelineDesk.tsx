@@ -78,7 +78,6 @@ export default function PipelineDesk() {
 
   return (
     <DemoFrame
-      draft
       controls={
         <>
           <Choice legend="Workers" name="etl-workers" options={COUNTS.map((n) => ({ value: n, label: String(n) }))} value={workers} onChange={choose} />

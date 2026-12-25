@@ -61,7 +61,6 @@ export default function AnswerDesk() {
 
   return (
     <DemoFrame
-      draft
       controls={
         <>
           <Choice
