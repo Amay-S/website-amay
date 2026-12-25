@@ -16,14 +16,14 @@ float textMask() {
  * aV across it (-1..1). The sheet twists about its own centre line.
  */
 const SHEET = /* glsl */ `
-uniform float uTime, uIntro, uFold, uPulse, uFlow, uPointerOn, uFogFar;
+uniform float uTime, uFold, uPulse, uFlow, uPointerOn, uFogFar;
 uniform vec3 uPointer;
 uniform vec4 uHi;          // emphasis per workstream
 attribute vec3 aN, aB;     // frame across the centre line (position)
 attribute vec3 aRibbon;    // workstream index, twist phase, twist turns
 attribute float aT, aV;
 
-float gWave, gBand, gEmph, gIntro;
+float gWave, gBand, gEmph;
 vec3 gNormal;
 
 vec3 sheet() {
@@ -38,7 +38,6 @@ vec3 sheet() {
   vec2 d = p.xy - uPointer.xy;
   p.xy += normalize(d + 1e-4) * exp(-dot(d, d) * 0.9) * uPointerOn * open * 0.4;
 
-  gIntro = smoothstep(0.0, 1.0, clamp(uIntro * 1.7 - (1.0 - aT) * 0.7, 0.0, 1.0));
   gBand = uPulse < 0.0 ? 0.0 : exp(-pow((1.0 - aT) - uPulse, 2.0) * 90.0) * (1.0 - uPulse);
   int i = int(aRibbon.x + 0.5);
   gEmph = i == 0 ? uHi.x : i == 1 ? uHi.y : i == 2 ? uHi.z : uHi.w;
@@ -63,12 +62,11 @@ export const pointsVertex = /* glsl */ `
 ${SHEET}
 ${RIBBON_COLOR}
 uniform float uPixelRatio, uSize, uAlphaMul;
-attribute vec3 aScatter;
 attribute float aWeave;    // over/under thread, 0 or 1
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
-  vec3 p = fold(mix(aScatter, sheet(), gIntro));
+  vec3 p = fold(sheet());
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float crest = pow(0.5 + 0.5 * gWave, 3.0);
@@ -76,7 +74,7 @@ void main() {
   gl_PointSize = uSize * uPixelRatio * (10.0 / -mv.z) * (0.82 + 0.18 * aWeave + crest * 0.45 + gBand);
   vColor = ribbonColor(mv.xyz, crest);
   vAlpha = min(1.0, (0.3 + 0.16 * aWeave + crest * 0.42 + rim * 0.22 + gBand) * gEmph * uAlphaMul)
-         * fog(-mv.z) * gIntro * (1.0 - uFold * uFold * 0.8);
+         * fog(-mv.z) * (1.0 - uFold * uFold * 0.8);
 }
 `;
 export const pointsFragment = /* glsl */ `
@@ -105,7 +103,7 @@ void main() {
   float crest = pow(0.5 + 0.5 * gWave, 3.0);
   vColor = ribbonColor(mv.xyz, crest);
   vV = aV;
-  vAlpha = (0.07 + crest * 0.15 + gBand * 0.25) * min(gEmph, 1.5) * fog(-mv.z) * smoothstep(0.6, 1.0, gIntro) * (1.0 - uFold);
+  vAlpha = (0.07 + crest * 0.15 + gBand * 0.25) * min(gEmph, 1.5) * fog(-mv.z) * (1.0 - uFold);
 }
 `;
 export const fabricFragment = /* glsl */ `
@@ -124,13 +122,12 @@ export const nodesVertex = /* glsl */ `
 ${SHEET}
 uniform float uPx, uUnit, uLight;
 uniform vec3 uNodeA, uNodeB;
-attribute vec3 aScatter;
 attribute float aSeed;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vBright;
 void main() {
-  vec3 p = fold(mix(aScatter, sheet(), gIntro));
+  vec3 p = fold(sheet());
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float near = smoothstep(11.4, 8.7, -mv.z);
@@ -138,7 +135,7 @@ void main() {
   gl_PointSize = radius * 8.0 * uUnit * uPx / -mv.z * (1.0 - uFold * 0.7);
   vBright = mix(0.45, 1.25, near) + gBand;
   vColor = mod(aRibbon.x, 2.0) < 0.5 ? uNodeA : uNodeB;
-  vAlpha = mix(0.6, 1.0, near) * min(1.0, 0.25 + gEmph * 0.75) * mix(0.4, 1.0, gIntro) * (1.0 - uFold * uFold);
+  vAlpha = mix(0.6, 1.0, near) * min(1.0, 0.25 + gEmph * 0.75) * (1.0 - uFold * uFold);
 }
 `;
 export const nodesFragment = /* glsl */ `

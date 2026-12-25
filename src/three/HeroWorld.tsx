@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { CAMERA, CORE_RADIUS, MIN_FPS_SHARE, PALETTE, TIMING, type Quality, type ThemeName } from "./config";
+import { CAMERA, CORE_RADIUS, MIN_FPS_SHARE, OVERSCAN, PALETTE, TIMING, type Quality, type ThemeName } from "./config";
 import { entryPoints, fabricGeometry, facetPlanes, hitSamples, nodesGeometry, pointsGeometry } from "./ribbons";
 import {
   cardVertex, coreFragment, coreVertex, fabricFragment, fabricVertex, haloFragment,
@@ -21,7 +21,7 @@ function build(quality: Quality) {
   const color = () => ({ value: new THREE.Color() });
   // One object per value; materials reference the same object, so each is set once per frame
   const u = {
-    uTime: { value: 0 }, uIntro: { value: 0 }, uFold: { value: 0 }, uPulse: { value: -1 },
+    uTime: { value: 0 }, uFold: { value: 0 }, uPulse: { value: -1 },
     uPointer: { value: new THREE.Vector3(99, 99, 0) }, uPointerOn: { value: 0 },
     uHi: { value: new THREE.Vector4(1, 1, 1, 1) },
     uFlow: { value: TIMING.flowSpeed }, uFogFar: { value: 22 }, uCrest: { value: 0 }, uAlphaMul: { value: 1 },
@@ -92,7 +92,7 @@ type Props = {
 };
 
 export default function HeroWorld({ theme, quality, sparse, canStep, reduced, onFade, onStep }: Props) {
-  const { camera, size, gl, viewport, scene: world, invalidate } = useThree();
+  const { camera, size, gl, scene: world, invalidate } = useThree();
   const pal = PALETTE[theme];
   const w = useMemo(() => build(quality), [quality]);
   useEffect(() => () => w.dispose(), [w]);
@@ -118,6 +118,18 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     w.blended.forEach((o) => ((o.material as THREE.Material).blending = pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending));
     invalidate();
   }, [w, pal, theme, invalidate]);
+
+  // Development only, see OVERSCAN: widen the picture without changing the perspective
+  useEffect(() => {
+    if (OVERSCAN === 1) return;
+    const cam = camera as THREE.PerspectiveCamera, w0 = size.width / 2, h0 = size.height / 2;
+    cam.aspect = w0 / h0;
+    cam.setViewOffset(w0, h0, -w0 / 2, -h0 / 2, size.width, size.height);
+    (window as unknown as { __still: () => string }).__still = () => {
+      gl.render(world, camera);
+      return gl.domElement.toDataURL("image/png");
+    };
+  }, [camera, size, gl, world]);
 
   // Compile in the background: on a first visit this takes a second or more, and
   // drawing straight away would freeze scrolling and clicks for that long.
@@ -151,11 +163,11 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     };
   }, [reduced, invalidate]);
 
-  const mobile = size.width < 1024;
+  const mobile = size.width / OVERSCAN < 1024;
   const radius = mobile ? CORE_RADIUS.mobile : CORE_RADIUS.desktop;
   const entries = useMemo(() => entryPoints(radius), [radius]);
 
-  const clock = useRef({ t: 0, nextPulse: TIMING.introSeconds + 4, pulseAt: -1, fade: 0, tiltX: 0, tiltY: 0, first: true, frames: 0, span: 0, hold: 0, before: 0, slow: 0, warm: 0 });
+  const clock = useRef({ t: 0, flow: TIMING.startAt, nextPulse: 6.5, pulseAt: -1, tiltX: 0, tiltY: 0, drawn: 0, frames: 0, span: 0, hold: 0, before: 0, slow: 0, warm: 0 });
   const tmp = useMemo(
     () => ({ v: new THREE.Vector3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc: new THREE.Vector2() }),
     [],
@@ -174,14 +186,15 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
       if (reduced) invalidate();
       return;
     }
-    const dt = Math.min(delta, 0.1);
+    const dt = OVERSCAN > 1 ? 0 : Math.min(delta, 0.1);
     c.t += dt;
     const t = c.t;
     const dpr = gl.getPixelRatio();
-    const W = size.width, H = size.height;
+    const W = size.width / OVERSCAN, H = size.height / OVERSCAN;
+    const worldH = 2 * CAMERA.z * Math.tan((CAMERA.fov * Math.PI) / 360);
 
     // ── Adaptive quality: step down after 3 s of sustained slowness ──
-    if ((canStep || c.before > 0) && c.before >= 0 && !reduced && t > TIMING.introSeconds && delta < 0.25) {
+    if ((canStep || c.before > 0) && c.before >= 0 && !reduced && t > 2.5 && delta < 0.25) {
       if (c.hold > 0) c.hold -= delta;
       else {
         c.frames++;
@@ -215,18 +228,14 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
       if (reduced) fold = fold > 0.5 ? 1 : 0;
       const cx = r.left + r.width * (mobile ? 0.5 : 0.56);
       const cy = r.top + r.height * (W < 640 ? 0.36 : mobile ? 0.42 : 0.5);
-      g.position.set((cx / W - 0.5) * viewport.width, -(cy / H - 0.5) * viewport.height, 0);
-      unit = (mobile ? Math.min(r.width, r.height) / 6 : r.height / 6.8) * (viewport.height / H) * (1 - fold * 0.45);
+      g.position.set((cx / W - 0.5) * worldH * (W / H), -(cy / H - 0.5) * worldH, 0);
+      unit = (mobile ? Math.min(r.width, r.height) / 6 : r.height / 6.8) * (worldH / H) * (1 - fold * 0.45);
       g.scale.setScalar(unit);
     }
     u.uFold.value = fold;
 
-    c.fade = Math.min(1, c.fade + dt / 0.7);
-    onFade((reduced ? 1 : c.fade) * (1 - smooth(0.72, 1, fold)));
-    if (c.first) {
-      c.first = false;
-      scene.set({ progress: 1 });
-    }
+    // Opaque from its first frame: the matching still on top does the crossfade
+    onFade(1 - smooth(0.72, 1, fold));
 
     // Gentle parallax with the mouse (never under reduced motion or on touch)
     const par = fine && !reduced;
@@ -234,8 +243,9 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     c.tiltY += ((par ? (st.pointer.x / W - 0.5) * 0.16 : 0) - c.tiltY) * 0.05;
     g.rotation.set(0.08 + c.tiltX, -0.18 + c.tiltY, 0);
 
-    // ── Intro, flow and release pulses ──
-    const intro = reduced ? 1 : Math.min(1, t / TIMING.introSeconds);
+    // ── Flow and release pulses: open on the still's pose, then ease up to full ──
+    const ease = smooth(0, TIMING.easeInSeconds, t);
+    c.flow += dt * ease;
     let phase = -1;
     if (!reduced) {
       if (t >= c.nextPulse && c.pulseAt < 0) c.pulseAt = t;
@@ -248,22 +258,21 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
         }
       }
     }
-    u.uIntro.value = intro;
-    u.uTime.value = reduced ? 2.2 : t;
+    u.uTime.value = reduced ? TIMING.startAt : c.flow;
     u.uPulse.value = u.uPhase.value = phase;
     u.uPixelRatio.value = dpr;
     u.uSize.value = (mobile ? 1.9 : 2.1) * (sparse ? 1.25 : 1);
     u.uPx.value = (H * dpr) / (2 * Math.tan((CAMERA.fov * Math.PI) / 360));
     u.uUnit.value = unit;
 
-    // ── Core: lights up at the end of the intro, spins slowly, drag adds spin ──
-    const lit = (reduced ? 1 : smooth(0.62, 1, intro)) * pal.glow + (phase >= 0 ? Math.sin(Math.min(1, phase * 3) * Math.PI) * 0.45 : 0);
+    // ── Core: spins slowly, drag adds spin ──
+    const lit = (reduced ? 1 : TIMING.startGlow + (1 - TIMING.startGlow) * ease) * pal.glow + (phase >= 0 ? Math.sin(Math.min(1, phase * 3) * Math.PI) * 0.45 : 0);
     u.uI.value = lit;
     u.uHalo.value = lit * pal.halo * (1 - fold);
-    core.rotation.y += (reduced ? 0 : TIMING.idleSpin * dt) + st.spinVelocity;
-    core.rotation.x = 0.35 + (reduced ? 0 : Math.sin(t * 0.3) * 0.06);
+    core.rotation.y += (reduced ? 0 : TIMING.idleSpin * dt * ease) + st.spinVelocity;
+    core.rotation.x = 0.35 + (reduced ? 0 : Math.sin(t * 0.3) * 0.06 * ease);
     if (Math.abs(st.spinVelocity) > 1e-5) scene.mutate((s) => (s.spinVelocity *= 0.93));
-    core.scale.setScalar(radius * (0.6 + 0.4 * smooth(0.5, 1, intro)));
+    core.scale.setScalar(radius);
     u.uRadius.value = radius * 2.6;
     g.updateMatrixWorld();
     tmp.q.copy(core.quaternion).invert();
@@ -301,7 +310,8 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
 
     // Text mask in drawing-buffer pixels. Desktop: everything left of the text's
     // right edge. Tablet and phone: the text block itself.
-    if (st.textEl) {
+    if (OVERSCAN > 1) u.uRect.value.set(-1e6, -1e6, -1e6, -1e6);
+    else if (st.textEl) {
       const r = st.textEl.getBoundingClientRect();
       const pad = 16;
       const x0 = mobile ? r.left - pad : -1e5;
@@ -310,6 +320,10 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
       u.uRect.value.set(x0 * dpr, (H - bottom) * dpr, (r.right + pad) * dpr, (H - top) * dpr);
       u.uFeather.value = (mobile ? 40 : 90) * dpr;
     }
+
+    // Two complete frames are on screen: let the page fade the still away
+    if (c.drawn < 3 && ++c.drawn === 3 && OVERSCAN === 1) scene.set({ live: true });
+    if (reduced && c.drawn < 3) invalidate();
   });
 
   return ready ? <primitive object={w.root} /> : null;

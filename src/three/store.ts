@@ -16,8 +16,8 @@ export type SceneState = {
   selected: number | null;
   /** Core spin velocity from dragging, rad per frame. */
   spinVelocity: number;
-  /** Real loading progress 0..1 (code downloaded, renderer ready, first frame). */
-  progress: number;
+  /** True once the live scene has drawn; until then the page shows the matching still. */
+  live: boolean;
   /** Frame rate the browser itself allows, measured before the 3D starts (battery savers cap it at 30). */
   refresh: number;
   /** True when the 3D failed or is unavailable; the page shows the still image. */
@@ -32,7 +32,7 @@ let state: SceneState = {
   hover: null,
   selected: null,
   spinVelocity: 0,
-  progress: 0,
+  live: false,
   refresh: 60,
   failed: false,
   stageEl: null,

@@ -14,9 +14,10 @@ import { cx } from "./ui";
 export default function HeroStage() {
   const ref = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
+  const legend = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; lastX: number; moved: boolean } | null>(null);
 
-  const progress = useScene((s) => s.progress);
+  const live = useScene((s) => s.live);
   const failed = useScene((s) => s.failed);
   const hover = useScene((s) => s.hover);
   const selected = useScene((s) => s.selected);
@@ -25,6 +26,26 @@ export default function HeroStage() {
   useEffect(() => {
     scene.set({ stageEl: ref.current, textEl: document.getElementById("hero-text") });
     return () => scene.set({ stageEl: null, textEl: null });
+  }, []);
+
+  // The buttons belong to the hero: fade them as they rise out of its lower part,
+  // so they are gone before "How I ship" takes over the screen
+  useEffect(() => {
+    const update = () => {
+      const el = legend.current;
+      if (!el) return;
+      const y = el.getBoundingClientRect().bottom / innerHeight;
+      const o = Math.min(1, Math.max(0, (y - 0.52) / 0.22));
+      el.style.opacity = String(o);
+      el.style.pointerEvents = o < 0.3 ? "none" : "";
+    };
+    update();
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    return () => {
+      removeEventListener("scroll", update);
+      removeEventListener("resize", update);
+    };
   }, []);
 
   const move = (e: React.PointerEvent) => {
@@ -81,14 +102,13 @@ export default function HeroStage() {
       }}
       className="relative h-full w-full touch-pan-y select-none"
     >
-      {failed && (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- static still, shown only when WebGL is unavailable */}
-          <img src="/images/hero-still-dark.webp" alt="" className="still-fade absolute inset-0 hidden h-full w-full object-contain dark:block" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/hero-still-light.webp" alt="" className="still-fade absolute inset-0 h-full w-full object-contain dark:hidden" />
-        </>
-      )}
+      {/* The finished hero as a still: visible with the first paint, then it fades away over
+          the live scene, which opens on the same pose. Stays for good without WebGL. */}
+      <div aria-hidden className="hero-still" data-state={failed ? "only" : live ? "gone" : "shown"}>
+        <div>
+          <i />
+        </div>
+      </div>
 
       {/* Hover label */}
       <div
@@ -102,24 +122,8 @@ export default function HeroStage() {
         {hover !== null ? `Workstream ${hover + 1}` : ""}
       </div>
 
-      {/* Loading: a thin pipeline that fills with real progress, then fades */}
-      {!failed && (
-        <div
-          aria-hidden
-          className={cx(
-            "pointer-events-none absolute inset-x-[12%] top-1/2 h-px overflow-hidden rounded-full bg-border transition-opacity duration-500",
-            progress >= 1 ? "opacity-0" : "opacity-100",
-          )}
-        >
-          <div
-            className="h-full origin-left bg-gradient-to-r from-accent-solid to-accent-2 transition-transform duration-500 ease-out"
-            style={{ transform: `scaleX(${progress})` }}
-          />
-        </div>
-      )}
-
       {/* Workstream legend: keyboard and touch access to the same focus */}
-      <div className={cx("absolute inset-x-0 bottom-2 flex flex-wrap justify-center gap-2 lg:bottom-6", failed && "hidden")}>
+      <div ref={legend} className={cx("absolute inset-x-0 bottom-2 focus-within:!opacity-100 flex flex-wrap justify-center gap-2 lg:bottom-6", failed && "hidden")}>
         {Array.from({ length: WORKSTREAMS }, (_, i) => {
           const on = selected === i;
           return (

@@ -70,7 +70,6 @@ function surface(count: number) {
     a.aRibbon.set([w, STREAMS[w][4], STREAMS[w][5]], i * 3);
     a.aT[i] = t;
     a.aV[i] = v;
-    return fr.p;
   };
   return { a, put };
 }
@@ -83,19 +82,18 @@ function geometry(attrs: Record<string, Float32Array>, count: number) {
 
 /** Ordered rows of points. Even columns come first, so drawing half the range thins the weave evenly. */
 export function pointsGeometry(rows: number, cols: number) {
-  const count = STREAMS.length * rows * cols, r = rng(7);
+  const count = STREAMS.length * rows * cols;
   const { a, put } = surface(count);
-  const aScatter = new Float32Array(count * 3), aWeave = new Float32Array(count);
+  const aWeave = new Float32Array(count);
   let i = 0;
   for (const odd of [0, 1])
     for (let c = odd; c < cols; c += 2)
       for (let w = 0; w < STREAMS.length; w++)
         for (let k = 0; k < rows; k++, i++) {
-          const p = put(i, w, c / (cols - 1), (k / (rows - 1)) * 2 - 1);
-          aScatter.set([p.x * 1.3 + (r() - 0.5) * 9, p.y * 1.3 + (r() - 0.5) * 9, p.z + (r() - 0.5) * 9], i * 3);
+          put(i, w, c / (cols - 1), (k / (rows - 1)) * 2 - 1);
           aWeave[i] = (k + c) % 2;
         }
-  return geometry({ ...a, aScatter, aWeave }, count);
+  return geometry({ ...a, aWeave }, count);
 }
 
 export function fabricGeometry(rows = 9, cols = 140) {
@@ -115,14 +113,14 @@ export function fabricGeometry(rows = 9, cols = 140) {
 /** 10 team members per workstream, riding on the sheet. */
 export function nodesGeometry() {
   const count = STREAMS.length * NODES_PER_STREAM, r = rng(42), { a, put } = surface(count);
-  const aScatter = new Float32Array(count * 3), aSeed = new Float32Array(count);
+  const aSeed = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     const j = i % NODES_PER_STREAM;
-    const p = put(i, Math.floor(i / NODES_PER_STREAM), 0.1 + j * 0.08 + (r() - 0.5) * 0.03, (j % 2 ? 1 : -1) * (0.15 + r() * 0.6));
-    aScatter.set([p.x * 1.5 + (r() - 0.5) * 6, p.y * 1.5 + (r() - 0.5) * 6, p.z + (r() - 0.5) * 6], i * 3);
+    put(i, Math.floor(i / NODES_PER_STREAM), 0.1 + j * 0.08 + (r() - 0.5) * 0.03, (j % 2 ? 1 : -1) * (0.15 + r() * 0.6));
+    for (let k = 0; k < 3; k++) r(); // unused draws: they keep the approved node positions
     aSeed[i] = r();
   }
-  return geometry({ ...a, aScatter, aSeed }, count);
+  return geometry({ ...a, aSeed }, count);
 }
 
 /** Points along each centre line, for hover and tap hit-testing. */

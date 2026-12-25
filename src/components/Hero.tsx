@@ -11,7 +11,7 @@ import { Container, ExternalLink, GitHubIcon, LinkedInIcon, btnPrimary, btnSecon
  */
 export default function Hero() {
   return (
-    <section id="top" aria-label="Introduction" className="relative pt-20 sm:pt-28 short:pt-20 lg:flex lg:min-h-[100svh] lg:items-center lg:pt-16">
+    <section id="top" aria-label="Introduction" className="relative overflow-x-clip pt-20 sm:pt-28 short:pt-20 lg:flex lg:min-h-[100svh] lg:items-center lg:pt-16">
       <Container className="grid items-center gap-2 short:grid-cols-12 lg:grid-cols-12 lg:gap-6">
         <div id="hero-text" className="relative flex min-w-0 flex-col items-start short:col-span-7 lg:col-span-5 lg:py-24 lg:short:py-4">
           <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface/80 px-3 py-1.5 text-xs font-medium text-fg-muted shadow-sm backdrop-blur">

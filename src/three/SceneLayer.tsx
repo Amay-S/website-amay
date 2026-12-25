@@ -5,14 +5,7 @@ import { Component, useEffect, useState, type ReactNode } from "react";
 import { scene } from "./store";
 
 // The 3D bundle is split out and fetched only after the page text has painted.
-const SceneCanvas = dynamic(
-  () =>
-    import("./SceneCanvas").then((m) => {
-      scene.set({ progress: Math.max(scene.get().progress, 0.5) });
-      return m;
-    }),
-  { ssr: false },
-);
+const SceneCanvas = dynamic(() => import("./SceneCanvas"), { ssr: false });
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -47,7 +40,6 @@ export default function SceneLayer() {
     let cancelled = false;
     const start = () => {
       if (cancelled) return;
-      scene.set({ progress: 0.15 });
       setGo(true); // downloading starts now; the canvas appears when it arrives
       // Meanwhile, learn the browser's own frame rate from the fastest of a few frames
       const times: number[] = [];

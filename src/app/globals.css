@@ -174,9 +174,69 @@ body {
   background-size: 22px 22px;
   mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 25%, transparent 75%);
 }
-.still-fade {
-  /* No-WebGL hero still: dissolve the edges so it never reads as a box */
-  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 45%, transparent 100%);
+/* Instant hero still (see scripts/hero-stills.mjs). It is placed exactly where the live
+   scene puts its core: --u is one scene unit, --x/--y the core inside the stage, and
+   --l/--w/--t/--h the crop around it in units. The image itself is preloaded by the
+   boot script in layout.tsx, which uses the same breakpoints. */
+.hero-still {
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  pointer-events: none;
+  container-type: size;
+  transition: opacity 900ms ease-in-out, visibility 0s 900ms;
+  --u: calc(100cqmin / 6);
+  --x: 50cqw;
+  --y: 36cqh;
+  --l: 3.8;  --w: 7.6;
+  --t: 3.2;  --h: 9.2;
+}
+.hero-still[data-state="gone"] { opacity: 0; visibility: hidden; }
+.hero-still[data-state="only"] { mask-image: linear-gradient(#000 70%, transparent); }
+.hero-still > div {
+  /* The same soft edge the scene keeps around the hero text */
+  --ox: 100vw;
+  --oy: 4px;
+  position: absolute;
+  inset: calc(-1 * var(--oy)) -100vw -50svh calc(-1 * var(--ox));
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.16) 10px, rgb(0 0 0 / 0.5) 20px, rgb(0 0 0 / 0.84) 30px, #000 40px);
+}
+.hero-still i {
+  position: absolute;
+  left: calc(var(--ox) + var(--x) - var(--l) * var(--u));
+  top: calc(var(--oy) + var(--y) - var(--t) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  background: url("/hero/phone-light.webp") 0 0 / 100% 100% no-repeat;
+}
+[data-theme="dark"] .hero-still i { background-image: url("/hero/phone-dark.webp"); }
+@media (min-width: 640px) {
+  .hero-still { --y: 42cqh; --l: 5.2; --w: 10.4; --t: 4.2; --h: 10.2; }
+  .hero-still i { background-image: url("/hero/tablet-light.webp"); }
+  [data-theme="dark"] .hero-still i { background-image: url("/hero/tablet-dark.webp"); }
+}
+@media (min-width: 640px) and (max-width: 1023.98px) and (orientation: landscape) and (max-height: 500px) {
+  .hero-still { --l: 5; --w: 10; --t: 4; --h: 9; }
+  .hero-still i { background-image: url("/hero/landscape-light.webp"); }
+  [data-theme="dark"] .hero-still i { background-image: url("/hero/landscape-dark.webp"); }
+}
+@media (min-width: 1024px) {
+  .hero-still { --u: calc(100cqh / 6.8); --x: 56cqw; --y: 50cqh; --l: 4.8; --w: 10.8; --t: 5.3; --h: 10.6; }
+  .hero-still i { background-image: url("/hero/desktop-light.webp"); }
+  [data-theme="dark"] .hero-still i { background-image: url("/hero/desktop-dark.webp"); }
+}
+@media (min-width: 1536px) {
+  .hero-still { --w: 13.3; --t: 6.3; --h: 12.6; }
+  .hero-still i { background-image: url("/hero/wide-light.webp"); }
+  [data-theme="dark"] .hero-still i { background-image: url("/hero/wide-dark.webp"); }
+}
+@media (min-width: 1024px), (orientation: landscape) and (max-height: 500px) {
+  .hero-still > div {
+    --ox: 8px;
+    --oy: 50svh;
+    mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.16) 22px, rgb(0 0 0 / 0.5) 45px, rgb(0 0 0 / 0.84) 68px, #000 90px);
+  }
 }
 .bg-ambient {
   /* Site-wide backdrop: faint dot field over a soft blue wash that fades out

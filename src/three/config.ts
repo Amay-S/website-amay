@@ -33,7 +33,11 @@ export const CORE_RADIUS = { mobile: 1.1, desktop: 1.2 };
 export const CAMERA = { fov: 35, z: 10 };
 
 export const TIMING = {
-  introSeconds: 2.5,
+  /** The live scene opens on exactly this moment, the same one the still images show. */
+  startAt: 2.2,
+  /** Then flow and glow ease up from here to full. */
+  easeInSeconds: 3,
+  startGlow: 0.84,
   pulseEvery: [6, 8] as [number, number],
   pulseSeconds: 1.1,
   idleSpin: 0.12, // core rotation, rad/s
@@ -99,3 +103,10 @@ export const PALETTE: Record<
     glow: 1,
   },
 };
+
+/**
+ * Development only: `?still` freezes the opening pose and renders a canvas twice the
+ * size of the window, so scripts/hero-stills.mjs can capture it. Always 1 in production.
+ */
+export const OVERSCAN =
+  process.env.NODE_ENV === "development" && typeof location !== "undefined" && new URLSearchParams(location.search).has("still") ? 2 : 1;

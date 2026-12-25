@@ -2,7 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CAMERA, PALETTE, qualityFor, type ThemeName } from "./config";
+import { CAMERA, OVERSCAN, PALETTE, qualityFor, type ThemeName } from "./config";
 import HeroWorld from "./HeroWorld";
 import { scene } from "./store";
 
@@ -52,7 +52,7 @@ export default function SceneCanvas() {
   const last = quality.dpr.length - 1;
 
   return (
-    <div ref={wrap} aria-hidden className="pointer-events-none fixed inset-0 -z-20" style={{ opacity: 0 }}>
+    <div ref={wrap} aria-hidden className="pointer-events-none fixed inset-0 -z-20" style={{ opacity: 0, inset: OVERSCAN > 1 ? "-50%" : undefined }}>
       <Canvas
         flat
         dpr={quality.dpr[Math.min(level, last)]}
@@ -61,7 +61,6 @@ export default function SceneCanvas() {
         // Full-screen antialiasing costs about a quarter of the frame rate at 2x, where it is
         // barely visible: points, nodes and the core's outline are smoothed in their shaders.
         gl={{ antialias: quality.dpr[0] < 1.5, powerPreference: "high-performance", alpha: false, stencil: false }}
-        onCreated={() => scene.set({ progress: Math.max(scene.get().progress, 0.75) })}
         style={{ pointerEvents: "none" }}
       >
         <color attach="background" args={[PALETTE[theme].bg]} />
