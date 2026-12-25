@@ -123,11 +123,15 @@ void main() {
 export const shellFragment = /* glsl */ `
 uniform vec3 uA;
 uniform float uAlpha;
+uniform vec4 uRect;     // same text mask as the ribbons
+uniform float uFeather;
 varying vec3 vN;
 varying vec3 vV;
 varying float vY;
 void main() {
   float rim = pow(1.0 - max(dot(vN, vV), 0.0), 3.0);
-  gl_FragColor = vec4(uA, rim * uAlpha);
+  vec2 fc = gl_FragCoord.xy;
+  vec2 away = max(max(uRect.xy - fc, fc - uRect.zw), 0.0);
+  gl_FragColor = vec4(uA, rim * uAlpha * smoothstep(0.0, uFeather, length(away)));
 }
 `;

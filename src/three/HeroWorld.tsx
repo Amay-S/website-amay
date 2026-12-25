@@ -253,7 +253,7 @@ export default function HeroWorld({ theme, tier, reduced, onFade }: Props) {
   }, []);
   const shellMat = useMemo(() => {
     const m = new THREE.ShaderMaterial({
-      uniforms: { uA: { value: new THREE.Color() }, uAlpha: { value: 0 } },
+      uniforms: { uA: { value: new THREE.Color() }, uAlpha: { value: 0 }, uRect: shared.uRect, uFeather: shared.uFeather },
       vertexShader: glowVertex,
       fragmentShader: shellFragment,
       transparent: true,
@@ -261,7 +261,7 @@ export default function HeroWorld({ theme, tier, reduced, onFade }: Props) {
     });
     m.toneMapped = false;
     return m;
-  }, []);
+  }, [shared]);
   useEffect(() => {
     glowMat.uniforms.uA.value.set(pal.coreInnerA);
     glowMat.uniforms.uB.value.set(pal.coreInnerB);
@@ -370,8 +370,8 @@ export default function HeroWorld({ theme, tier, reduced, onFade }: Props) {
     core.current.scale.setScalar(0.6 + cs * 0.4);
     if (shell.current) {
       shell.current.visible = phase >= 0;
-      shell.current.scale.setScalar(1.1 + Math.max(0, phase) * 3.4);
-      shellMat.uniforms.uAlpha.value = phase >= 0 ? (1 - phase) * (theme === "dark" ? 0.7 : 0.45) : 0;
+      shell.current.scale.setScalar(1.05 + (1 - Math.pow(1 - Math.max(0, phase), 2)) * 1.25);
+      shellMat.uniforms.uAlpha.value = phase >= 0 ? Math.pow(1 - phase, 1.6) * (theme === "dark" ? 0.7 : 0.45) : 0;
     }
 
     // ── Pointer: ribbon-space position for bending, and hover hit-testing ──
