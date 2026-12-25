@@ -3,6 +3,7 @@
 import { type ComponentType, useEffect, useRef } from "react";
 import { plural, site } from "@/lib/site";
 import { Section } from "../ui";
+import CampaignDesk from "./CampaignDesk";
 import CaseStudy from "./CaseStudy";
 import Selector from "./Selector";
 import SprintBoard from "./SprintBoard";
@@ -13,6 +14,7 @@ const projects = site.projects;
 /** The interactive concept of each project. Only the open one is mounted, and only its 3D exists. */
 const DEMOS: Record<string, ComponentType> = {
   "pmo-tracker": SprintBoard,
+  "campaign-studio": CampaignDesk,
 };
 
 /** A 3D selector and one open case study. All seven are in the page's HTML; the closed ones are hidden. */

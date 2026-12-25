@@ -6,4 +6,5 @@ type Create = (shared: Record<string, THREE.IUniform>) => DemoScene;
 /** The 3D of each project, downloaded only when that project is opened. */
 export const DEMOS: Record<string, () => Promise<Create>> = {
   "pmo-tracker": () => import("./pmo").then((m) => m.createPmo),
+  "campaign-studio": () => import("./campaign").then((m) => m.createCampaign),
 };
