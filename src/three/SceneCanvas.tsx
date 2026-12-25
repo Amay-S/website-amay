@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { Canvas, type RootState } from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CAMERA, OVERSCAN, PALETTE, qualityFor, type ThemeName } from "./config";
 import HeroWorld from "./HeroWorld";
@@ -60,8 +60,52 @@ export default function SceneCanvas() {
     };
   }, []);
 
+  // Phones may take the 3D's memory away at any time, mostly from a page in the background.
+  // The still comes back at once; the live scene returns with its memory, or not at all.
+  const lost = useRef(false);
+  const guard = useRef(() => {});
+  useEffect(() => () => guard.current(), []);
+  const onCreated = useCallback(({ gl, invalidate }: RootState) => {
+    const canvas = gl.domElement;
+    let timer = 0;
+    const giveUp = () => scene.set({ failed: true });
+    const arm = () => {
+      clearTimeout(timer);
+      // Only while someone is looking: a page in the background gets its memory back later
+      if (lost.current && !document.hidden) timer = window.setTimeout(giveUp, 4000);
+    };
+    const onLost = () => {
+      if (!canvas.isConnected) return; // closing down normally
+      lost.current = true;
+      if (wrap.current) wrap.current.style.opacity = "0";
+      scene.set({ live: false });
+      arm();
+    };
+    const onRestored = () => {
+      clearTimeout(timer);
+      lost.current = false;
+      invalidate(3);
+      requestAnimationFrame(() => requestAnimationFrame(() => !lost.current && scene.set({ live: true })));
+    };
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
+    document.addEventListener("visibilitychange", arm);
+    // A shader this phone cannot run would leave holes in the picture
+    gl.debug.onShaderError = (ctx, program, vertex, fragment) => {
+      if (ctx.isContextLost()) return;
+      console.error("3D shader failed", ctx.getProgramInfoLog(program), ctx.getShaderInfoLog(vertex), ctx.getShaderInfoLog(fragment));
+      giveUp();
+    };
+    guard.current = () => {
+      clearTimeout(timer);
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+      document.removeEventListener("visibilitychange", arm);
+    };
+  }, []);
+
   const onDraw = useCallback(() => {
-    if (wrap.current && onScreen.current) wrap.current.style.opacity = "1";
+    if (wrap.current && onScreen.current && !lost.current) wrap.current.style.opacity = "1";
   }, []);
   const onStep = useCallback((dir: 1 | -1) => setLevel((l) => l + dir), []);
 
@@ -79,6 +123,7 @@ export default function SceneCanvas() {
         // barely visible: points, nodes and the core's outline are smoothed in their shaders.
         gl={{ antialias: quality.dpr[0] < 1.5, powerPreference: "high-performance", alpha: false, stencil: false }}
         style={{ pointerEvents: "none" }}
+        onCreated={onCreated}
       >
         <color attach="background" args={[PALETTE[theme].bg]} />
         <HeroWorld theme={theme} quality={quality} sparse={level > last} canStep={level <= last} reduced={reduced} onDraw={onDraw} onStep={onStep} />

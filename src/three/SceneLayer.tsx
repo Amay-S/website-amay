@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Component, useEffect, useState, type ReactNode } from "react";
-import { scene } from "./store";
+import { scene, useScene } from "./store";
 
 // The 3D bundle is split out and fetched only after the page text has painted.
 const SceneCanvas = dynamic(() => import("./SceneCanvas"), { ssr: false });
@@ -23,7 +23,9 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 function webglAvailable() {
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    const gl = c.getContext("webgl2") || c.getContext("webgl");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext(); // only a test: give its memory straight back
+    return !!gl;
   } catch {
     return false;
   }
@@ -52,6 +54,7 @@ function keepPlace() {
 
 export default function SceneLayer() {
   const [go, setGo] = useState(false);
+  const failed = useScene((s) => s.failed);
 
   useEffect(() => {
     if (!webglAvailable()) {
@@ -85,7 +88,7 @@ export default function SceneLayer() {
     };
   }, []);
 
-  return go ? (
+  return go && !failed ? (
     <Boundary>
       <SceneCanvas />
     </Boundary>
