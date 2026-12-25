@@ -1,0 +1,49 @@
+/* The drawings in "Delivery by the numbers". Everything is drawn in its finished state; the
+   animations only play towards it, so without scripts or motion the picture is complete. */
+.art { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* Glass block: tinted faces with a bright edge, like the 3D models */
+.blue { color: var(--accent); }
+.cyan { color: var(--accent-2); }
+.good { color: var(--success); }
+.quiet { color: var(--accent); opacity: 0.45; }
+.front { fill: currentColor; fill-opacity: 0.26; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; }
+.top { fill: currentColor; fill-opacity: 0.5; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; }
+.side { fill: currentColor; fill-opacity: 0.12; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; }
+.line { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.faint { fill: none; stroke: var(--border-strong); stroke-width: 1.25; stroke-linecap: round; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell[data-state] :is(.show, .move, .grow, .fill, .hops, .pass) {
+    animation-duration: 700ms;
+    animation-timing-function: var(--ease-out-soft);
+    animation-fill-mode: both;
+  }
+  .cell[data-state="wait"] * { animation-play-state: paused !important; }
+  .cell[data-state] .show { animation-name: show; animation-duration: 450ms; }
+  .cell[data-state] .move { animation-name: move; animation-duration: 1700ms; }
+  .cell[data-state] .grow { animation-name: grow; animation-duration: 1700ms; }
+  .cell[data-state] .up { animation-name: up; animation-duration: 900ms; }
+  .cell[data-state] .fill { animation-name: fill; animation-duration: 1700ms; }
+  .cell[data-state] .hops { animation-name: hops; animation-duration: 2100ms; animation-timing-function: ease-in-out; }
+  .cell[data-state] .pass { animation-name: pass; animation-duration: 2200ms; animation-timing-function: linear; }
+}
+.grow { transform-box: fill-box; transform-origin: left center; }
+.up { transform-box: fill-box; transform-origin: center bottom; }
+.pass { opacity: 0; }
+
+@keyframes show { from { opacity: 0.12; transform: translateY(5px); } }
+@keyframes move { from { transform: translateX(var(--from)); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes up { from { transform: scaleY(0); } }
+@keyframes fill { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hops {
+  0%, 12% { transform: translate(-124px, 24px); }
+  40%, 52% { transform: translate(-62px, 12px); }
+  82%, 100% { transform: none; }
+}
+@keyframes pass {
+  0% { opacity: 0; transform: none; }
+  8%, 92% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(180px); }
+}
