@@ -335,7 +335,7 @@ void main() {
 `;
 export const pieceFragment = /* glsl */ `
 uniform vec3 uA, uB, uBg, uGreen, uWarn, uCore, uColA, uColB;
-uniform float uLight, uI, uUnit, uVis;
+uniform float uLight, uI, uUnit, uVis, uMatte; // uMatte: 1 = faint pieces do not mirror the studio
 varying vec3 vW, vFace;
 varying vec4 vMix;
 varying float vGreen;
@@ -361,7 +361,7 @@ void main() {
   float near = uI / (1.0 + dot(toCore, toCore) / (uUnit * uUnit) * 0.55);
   float through = 0.35 + 0.65 * abs(dot(n, normalize(toCore)));
 
-  vec3 refl = studioWorld(reflect(v, n));
+  vec3 refl = studioWorld(reflect(v, n)) * (1.0 - uMatte * (1.0 - smoothstep(0.65, 0.95, vMix.z)));
   vec3 dark = uBg * 0.75 + tint * (0.055 + 0.5 * near * through * 0.45 + vMix.w * 0.16) + refl * (fresnel + 0.13)
             + tint * (line * (0.55 + vMix.w * 1.25) + soft * (0.06 + vMix.w * 0.22));
   dark = dark / (1.0 + max(max(dark.r, dark.g), dark.b) * 0.16);

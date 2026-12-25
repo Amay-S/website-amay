@@ -1,6 +1,24 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Board } from "./board";
+
+/** The PMO Tracker board as the page has it now. The scene draws the cards and moves their HTML labels with them. */
+export type BoardScene = {
+  board: HTMLElement;
+  signal: HTMLElement;
+  cards: HTMLElement[];
+  heads: HTMLElement[];
+  state: Board;
+  /** Cards still scattered around, waiting to be sorted. */
+  loose: boolean[];
+  /** Card being dragged and where its centre is, in board px. */
+  drag: { card: number; x: number; y: number; over: number } | null;
+  /** Where the scene has each card right now, in board px (written every frame, so a drag starts from there). */
+  now: { x: number; y: number }[];
+  /** Card under the mouse. */
+  hover: number | null;
+};
 
 /**
  * Tiny shared store between the HTML page and the 3D scene.
@@ -32,6 +50,7 @@ export type SceneState = {
   shipPaused: boolean;
   /** "Impact in numbers": the core's place on desktop, the four object cells and the text the core passes. */
   impact: { home: HTMLElement; cells: HTMLElement[]; texts: HTMLElement[] } | null;
+  pmo: BoardScene | null;
 };
 
 let state: SceneState = {
@@ -49,6 +68,7 @@ let state: SceneState = {
   shipStage: 0,
   shipPaused: false,
   impact: null,
+  pmo: null,
 };
 
 const listeners = new Set<() => void>();

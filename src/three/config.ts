@@ -72,6 +72,17 @@ export const IMPACT = {
   rest: [3, 3.05, 5.4, 6],
 };
 
+/** PMO Tracker: the board leans back, and the release signal is a tower of plates under the core. */
+export const PMO = {
+  lean: { desktop: 0.3, mobile: 0.16 },
+  /** Leaning brings the near edge closer, so the board is drawn a little smaller to stay in its place. */
+  scale: 0.94,
+  /** Light from a finished card to the signal, seconds. */
+  sparkSeconds: 0.65,
+  /** Core brightness with nothing done, and what a complete sprint adds. */
+  glow: [0.5, 0.45, 0.3] as [number, number, number],
+};
+
 /** Ribbon count and team nodes: 4 workstreams, 10 people each (40+ engineers). */
 export const WORKSTREAMS = 4;
 export const NODES_PER_STREAM = 10;

@@ -243,6 +243,12 @@ body {
 /* Same layer as the canvas, under the page tint, so the image never shows as a box */
 .scene-still { position: relative; z-index: -20; background: var(--light) center / contain no-repeat; }
 [data-theme="dark"] .scene-still { background-image: var(--dark); }
+/* Sprint board cards: the 3D scene draws them; without it they are plain cards */
+.sprint-card { cursor: grab; -webkit-touch-callout: none; }
+.sprint-card[data-held] { cursor: grabbing; z-index: 1; }
+.sprint-css .sprint-card { background: var(--surface-2); border: 1px solid var(--border-strong); transition: transform 350ms var(--ease-out-soft); }
+.sprint-css .sprint-card[data-held] { border-color: var(--accent); transition: none; }
+.sprint-css .sprint-card[data-column="3"] { border-color: var(--success); }
 .bg-ambient {
   /* Site-wide backdrop: faint dot field over a soft blue wash that fades out
      toward the edges and bottom of the viewport. Fixed, so it stays put while

@@ -4,9 +4,13 @@ import { ChevronDown, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { plural, site } from "@/lib/site";
 import { useAutoAdvance } from "@/lib/useAutoAdvance";
+import PmoTracker from "./PmoTracker";
 import { Console, Section, Signal, cx } from "./ui";
 
-const projects = site.projects;
+/** PMO Tracker has its own interactive case study; the panel holds the rest, numbered after it. */
+const total = site.projects.length;
+const featured = site.projects.find((p) => p.id === "pmo-tracker")!;
+const projects = site.projects.filter((p) => p !== featured);
 /** Bullets shown before "Show all": keeps every panel a similar, full height. */
 const CAP = 4;
 
@@ -44,14 +48,15 @@ export default function Projects() {
       id="projects"
       eyebrow="Selected work"
       title="Projects"
-      intro={`${plural(projects.length, "project")}, from internal platforms built at Finomics to AWS, AI, and data engineering work.`}
+      intro={`${plural(total, "project")}, from internal platforms built at Finomics to AWS, AI, and data engineering work.`}
     >
+      <PmoTracker project={featured} />
       <div {...containerProps} style={{ "--progress-ms": "4000ms" } as React.CSSProperties} data-reveal>
         <Console
-          title={`Projects · ${String(index + 1).padStart(2, "0")} / ${String(projects.length).padStart(2, "0")}`}
+          title={`Projects · ${String(index + 1 + total - projects.length).padStart(2, "0")} / ${String(total).padStart(2, "0")}`}
           meta={
             reduced ? (
-              <Signal>{projects.length} builds</Signal>
+              <Signal>{total} builds</Signal>
             ) : (
               <button
                 type="button"
