@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { columnX, DONE, doneCount, measure, places, TASKS } from "./board";
-import { CAMERA, PMO } from "./config";
-import { pieceFragment, pieceVertex } from "./shaders";
-import { beamMesh, prism, rand, smooth } from "./stages";
-import type { BoardScene } from "./store";
+import { type BoardData, columnX, DONE, doneCount, measure, places, TASKS } from "./board";
+import { CAMERA, PMO } from "../config";
+import { pieceFragment, pieceVertex } from "../shaders";
+import { beamMesh, prism, rand, smooth } from "../stages";
+import { type DemoFrame, type DemoScene, kitUniforms, signalPlan } from "./kit";
 
 /**
  * PMO Tracker: eight glass task cards on a four-lane board, and the release signal, a
@@ -19,38 +19,8 @@ const LOOSE = [[0.12, 0.27, 20, -0.34], [0.4, 0.15, 60, 0.2], [0.66, 0.32, 10, -
 
 type Card = { x: number; y: number; z: number; r: number; vx: number; vy: number; vz: number; vr: number; heat: number; green: number };
 
-export type PmoFrame = {
-  dt: number;
-  reduced: boolean;
-  el: BoardScene;
-  /** Screen size in px and world units per px. */
-  W: number;
-  H: number;
-  k: number;
-  mobile: boolean;
-  tiltX: number;
-  tiltY: number;
-  core: THREE.Vector3;
-  coreRadius: number;
-};
-
-/** Where the core and the tower sit in the signal's area, in px from its top left corner. */
-export function signalPlan(w: number, h: number) {
-  const r = Math.min(w * 0.22, h * 0.165, 72);
-  const top = r * 2 + h * 0.13, room = h - top - h * 0.06; // the tower's share
-  return { x: w / 2, coreY: r + h * 0.03, r, towerY: top + room / 2, pitch: room / (N + 2.2), size: Math.min(w * 0.6, r * 2.5) };
-}
-
-export function createPmo(shared: Record<string, THREE.IUniform>) {
-  const uniforms = {
-    ...shared,
-    uRect: { value: new THREE.Vector4(-1e6, -1e6, -1e6, -1e6) }, uFeather: { value: 1 }, uVis: { value: 1 },
-    uGreen: { value: new THREE.Color() },
-    uWarn: { value: new THREE.Color() },
-    uCore: { value: new THREE.Vector3() },
-    uUnit: { value: 1 },
-    uMatte: { value: 1 },
-  };
+export function createPmo(shared: Record<string, THREE.IUniform>): DemoScene {
+  const uniforms = kitUniforms(shared);
   const geo = prism(LANES + N * 2);
   const pieces = new THREE.Mesh(geo.geometry, new THREE.ShaderMaterial({ uniforms, vertexShader: pieceVertex, fragmentShader: pieceFragment, transparent: true }));
   const beams = beamMesh(LINKS, uniforms);
@@ -85,10 +55,10 @@ export function createPmo(shared: Record<string, THREE.IUniform>) {
     beams.aK.setXYZW(i, width, strength, kind, phase);
   };
 
-  function update(f: PmoFrame) {
-    const { el, W, H, k, reduced } = f, dt = Math.min(f.dt, 0.05);
+  function update(f: DemoFrame) {
+    const { W, H, k, reduced } = f, el = f.el.data as BoardData, dt = Math.min(f.dt, 0.05);
     time += dt;
-    const r = el.board.getBoundingClientRect(), s = el.signal.getBoundingClientRect();
+    const r = f.el.area.getBoundingClientRect(), s = f.el.signal.getBoundingClientRect();
     const m = measure(r.width, r.height), spots = places(el.state, m);
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     lean.setFromEuler(e.set(-(f.mobile ? PMO.lean.mobile : PMO.lean.desktop) + f.tiltX * 0.8, f.tiltY * 0.6, 0));
@@ -114,7 +84,7 @@ export function createPmo(shared: Record<string, THREE.IUniform>) {
     for (let i = 0; i < LANES; i++) {
       lane[i] += ((el.drag?.over === i ? 1 : 0) - lane[i]) * ease;
       block(i, at(columnX(m, i), m.h / 2, -16, v), lean, m.colW * kb, m.h * kb, 5 * kb, 0.34 + lane[i] * 0.3, 0.02 + lane[i] * 0.6, i === DONE ? out.ready * 0.8 : 0);
-      label(el.heads[i], at(columnX(m, i), m.head / 2, -8, v), 0);
+      label(f.el.labels[N + i], at(columnX(m, i), m.head / 2, -8, v), 0);
     }
 
     // ── Cards: a spring each, so any move can be interrupted at any time ──
@@ -157,11 +127,11 @@ export function createPmo(shared: Record<string, THREE.IUniform>) {
       q.copy(lean).multiply(own);
       at(c.x, c.y, c.z, v);
       block(LANES + i, v, q, m.cardW * kb, m.cardH * kb, 11 * kb, 1, c.heat, c.green);
-      el.now[i] = { x: c.x, y: c.y };
-      label(el.cards[i], at(c.x, c.y, c.z + 6, a), c.r);
+      f.el.now[i] = { x: c.x, y: c.y };
+      label(f.el.labels[i], at(c.x, c.y, c.z + 6, a), c.r);
       // Its name is hidden while another card passes in front
       const under = cards.some((o, j) => j !== i && o.z > c.z + 2 && Math.abs(o.x - c.x) < m.cardW * 0.62 && Math.abs(o.y - c.y) < m.cardH * 0.66);
-      el.cards[i].style.color = under ? "transparent" : "";
+      f.el.labels[i].style.color = under ? "transparent" : "";
 
       // A card that has just been finished sends its light to the signal
       if (before && !reduced && done && before[i] !== DONE) spark[i] = 0;
@@ -176,12 +146,12 @@ export function createPmo(shared: Record<string, THREE.IUniform>) {
     before = el.state.cols.map((c, i) => (el.loose[i] ? -1 : c));
 
     // ── The signal ──
-    const plan = signalPlan(s.width, s.height), settled = doneCount(el.state) - flying - el.loose.filter((l, i) => l && el.state.cols[i] === DONE).length;
+    const plan = signalPlan(s.width, s.height), space = plan.room / (N + 2.2), settled = doneCount(el.state) - flying - el.loose.filter((l, i) => l && el.state.cols[i] === DONE).length;
     const ready = settled === N;
     out.ready += ((ready ? 1 : 0) - out.ready) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
     out.progress += (settled / N - out.progress) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
-    const shut = smooth(0.05, 0.95, out.ready), thick = plan.pitch * 0.5, pitch = plan.pitch * (1 - shut) + thick * shut;
-    const px = (s.left + plan.x - W / 2) * k, py = (H / 2 - s.top - plan.towerY) * k;
+    const shut = smooth(0.05, 0.95, out.ready), thick = space * 0.5, pitch = space * (1 - shut) + thick * shut;
+    const px = (s.left + plan.x - W / 2) * k, py = (H / 2 - s.top - plan.y) * k;
     tower.setFromEuler(e.set(0.42 + f.tiltX, -0.62 + f.tiltY * 1.5, 0));
     for (let i = 0; i < N; i++) {
       lit[i] += ((i < settled ? 1 : 0) - lit[i]) * (reduced ? 1 : 1 - Math.exp(-dt * 8));

@@ -7,7 +7,7 @@ import Hero from "@/components/Hero";
 import HowIShip from "@/components/HowIShip";
 import Impact from "@/components/Impact";
 import Navbar from "@/components/Navbar";
-import Projects from "@/components/Projects";
+import Projects from "@/components/projects/Projects";
 import RevealObserver from "@/components/RevealObserver";
 import Skills from "@/components/Skills";
 import SceneLayer from "@/three/SceneLayer";

@@ -13,6 +13,17 @@ export type Board = { cols: number[]; order: number[] };
 /** The middle of a sprint: where the board starts and what Reset returns to. */
 export const START: Board = { cols: [3, 3, 3, 2, 2, 1, 0, 0], order: [0, 1, 2, 3, 4, 5, 6, 7] };
 
+/** The board as the page has it now, handed to the scene. */
+export type BoardData = {
+  state: Board;
+  /** Cards still scattered around, waiting to be sorted. */
+  loose: boolean[];
+  /** Card being dragged and where its centre is, in board px. */
+  drag: { card: number; x: number; y: number; over: number } | null;
+  /** Card under the mouse. */
+  hover: number | null;
+};
+
 export const doneCount = (b: Board) => b.cols.filter((c) => c === DONE).length;
 
 export function moved(b: Board, card: number, col: number): Board {

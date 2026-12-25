@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { CAMERA, CORE_RADIUS, IMPACT, MIN_FPS_SHARE, OVERSCAN, PALETTE, PMO, SHIP, TIMING, type Quality, type ThemeName } from "./config";
 import { createImpact, type Cell } from "./impact";
-import { createPmo, signalPlan } from "./pmo";
+import { createGallery } from "./gallery";
+import { DEMOS } from "./projects";
+import { type DemoScene, signalPlan } from "./projects/kit";
 import { entryPoints, fabricGeometry, facetPlanes, hitSamples, nodesGeometry, pointsGeometry } from "./ribbons";
 import {
   cardVertex, coreFragment, coreVertex, fabricFragment, fabricVertex, haloFragment,
@@ -19,7 +21,7 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Everything the scene draws: at most eight draw calls around the core, six for the impact objects and two for the board, all animation on the GPU, no post-processing. */
+/** Everything the scene draws: at most eight draw calls around the core, six for the impact objects, two for the project selector and a few for the open project, all animation on the GPU, no post-processing. */
 function build(quality: Quality) {
   const color = () => ({ value: new THREE.Color() });
   // One object per value; materials reference the same object, so each is set once per frame
@@ -71,23 +73,23 @@ function build(quality: Quality) {
   shadow.position.y = -1.7;
 
   const impact = createImpact(u, map);
-  const pmo = createPmo(u);
+  const gallery = createGallery(u);
 
   const travelling = new THREE.Group(); // moves with the core; everything else stays on the page
   const root = new THREE.Group();
   const order = [shadow, core, stages.pieces, stages.beams, fabric, points, nodes, halo];
   order.forEach((o, i) => (o.renderOrder = i));
   travelling.add(...order);
-  root.add(travelling, impact.root, pmo.root);
+  root.add(travelling, impact.root, gallery.root);
   const blended = [fabric, points, nodes, halo];
   return {
-    u, root, travelling, impact, pmo, core, points, shadow, stages, blended,
+    u, root, travelling, impact, gallery, core, points, shadow, stages, blended,
     ribbons: [fabric, points, nodes],
     dispose() {
       map.dispose();
       stages.dispose();
       impact.dispose();
-      pmo.dispose();
+      gallery.dispose();
       [shadow, core, ...blended].forEach((o) => {
         o.geometry.dispose();
         (o.material as THREE.Material).dispose();
@@ -137,6 +139,9 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
   const w = useMemo(() => build(quality), [quality]);
   useEffect(() => () => w.dispose(), [w]);
 
+  const demo = useRef<{ id: string | null; scene: DemoScene | null }>({ id: null, scene: null });
+  const [demoScene, setDemoScene] = useState("");
+
   useEffect(() => {
     const { u } = w;
     u.uColA.value.set(pal.ribbonA);
@@ -155,15 +160,57 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     const s = w.shadow.material as THREE.MeshBasicMaterial;
     s.opacity = pal.shadowOpacity;
     s.color.set(theme === "dark" ? "#000000" : "#1e293b");
-    for (const m of [w.stages.uniforms, w.impact.uniforms, w.pmo.uniforms]) {
+    for (const m of [w.stages.uniforms, w.impact.uniforms, w.gallery.uniforms, ...(demo.current.scene ? [demo.current.scene.uniforms] : [])]) {
       m.uGreen.value.set(pal.green);
       m.uWarn.value.set(pal.warn);
     }
     w.impact.shadow.opacity = pal.shadowOpacity * 0.8;
     w.impact.shadow.color.copy(s.color);
-    [...w.blended, w.stages.beams, ...w.impact.blended, ...w.pmo.blended].forEach((o) => ((o.material as THREE.Material).blending = pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending));
+    [...w.blended, w.stages.beams, ...w.impact.blended, ...w.gallery.blended, ...(demo.current.scene?.blended ?? [])].forEach((o) => ((o.material as THREE.Material).blending = pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending));
     invalidate();
-  }, [w, pal, theme, invalidate]);
+  }, [w, pal, theme, demoScene, invalidate]);
+
+  // The open project's 3D: loaded when a project is chosen, thrown away when another one is
+  useEffect(() => {
+    const slot = demo.current;
+    let gone = false;
+    const drop = () => {
+      if (!slot.scene) return;
+      w.root.remove(slot.scene.root);
+      slot.scene.dispose();
+      slot.scene = null;
+    };
+    const check = () => {
+      const id = scene.get().demo?.id ?? null;
+      if (id === slot.id) return;
+      slot.id = id;
+      drop();
+      if (scene.get().demoLive) scene.set({ demoLive: null });
+      if (!id || !DEMOS[id]) return;
+      DEMOS[id]()
+        .then(async (create) => {
+          if (gone || slot.id !== id) return;
+          const made = create(w.u);
+          await gl.compileAsync(made.root, camera, world);
+          if (gone || slot.id !== id) return made.dispose();
+          made.root.visible = false;
+          slot.scene = made;
+          w.root.add(made.root);
+          setDemoScene(id); // applies the theme
+          scene.set({ demoLive: id });
+          invalidate();
+        })
+        .catch(() => slot.id === id && scene.set({ demoLive: "failed" }));
+    };
+    const off = scene.subscribe(check);
+    check();
+    return () => {
+      gone = true;
+      off();
+      drop();
+      slot.id = null;
+    };
+  }, [w, gl, camera, world, invalidate]);
 
   // Development only, see OVERSCAN: widen the picture without changing the perspective
   useEffect(() => {
@@ -202,11 +249,11 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     if (!reduced) return;
     const go = () => invalidate();
     const off = scene.subscribe(go);
-    addEventListener("scroll", go, { passive: true });
+    addEventListener("scroll", go, { passive: true, capture: true }); // also the selector's own scrolling
     addEventListener("pointermove", go, { passive: true });
     return () => {
       off();
-      removeEventListener("scroll", go);
+      removeEventListener("scroll", go, { capture: true });
       removeEventListener("pointermove", go);
     };
   }, [reduced, invalidate]);
@@ -224,11 +271,11 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
 
   useFrame((_, delta) => {
     if (!ready) return;
-    const { u, travelling: g, core, impact, pmo } = w;
+    const { u, travelling: g, core, impact, gallery } = w;
     const st = scene.get();
     const c = clock.current;
     // Still invisible: introduce one object per frame, so the GPU never sets up all of them at once
-    const parts = [...g.children, ...impact.root.children, ...pmo.root.children];
+    const parts = [...g.children, ...impact.root.children, ...gallery.root.children];
     if (c.warm < parts.length) {
       c.warm++;
       parts.forEach((o, i) => (o.visible = i < c.warm));
@@ -270,10 +317,11 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
 
     // ── Composition: the core sits on the hero stage, then travels to "How I ship" ──
     const { stages } = w;
-    const board = st.pmo && [st.pmo.board, st.pmo.signal].some((el) => {
+    const near = (el: HTMLElement) => {
       const r = el.getBoundingClientRect();
       return r.bottom > -80 && r.top < H + 80;
-    }) ? st.pmo : null;
+    };
+    const project = demo.current.scene, shown = st.demo && project && (near(st.demo.area) || near(st.demo.signal)) ? st.demo : null;
     let travel = 0, onward = 0, unit = 1, cx = W / 2, cy = H / 2;
     if (st.stageEl) {
       const r = st.stageEl.getBoundingClientRect();
@@ -302,9 +350,9 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
           unit += ((mobile ? IMPACT.corePx.mobile : IMPACT.corePx.desktop * Math.min(1, W / 1440)) / radius - unit) * k;
         }
       }
-      // Further down, the core waits above the PMO Tracker signal (never on screen with the others)
-      if (board) {
-        const q = board.signal.getBoundingClientRect(), plan = signalPlan(q.width, q.height);
+      // Further down, the core waits above the open project's outcome (never on screen with the others)
+      if (shown) {
+        const q = shown.signal.getBoundingClientRect(), plan = signalPlan(q.width, q.height);
         cx = q.left + plan.x;
         cy = q.top + plan.coreY;
         unit = plan.r / radius;
@@ -339,19 +387,21 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     c.tiltX += ((par ? (st.pointer.y / H - 0.5) * 0.1 : 0) - c.tiltX) * 0.05;
     c.tiltY += ((par ? (st.pointer.x / W - 0.5) * 0.16 : 0) - c.tiltY) * 0.05;
 
-    // ── PMO Tracker: cards, lanes and the release signal ──
-    pmo.root.visible = !!board;
-    if (board) {
-      pmo.update({ dt, reduced, el: board, W, H, k: worldH / H, mobile, tiltX: c.tiltX, tiltY: c.tiltY, core: g.position, coreRadius: radius * unit });
-      const ready = pmo.ready > 0.5;
-      if (ready && !c.ready && !reduced) c.pulseAt = t; // one ring of light when the sprint is complete
+    // ── Project selector, and the one open project ──
+    gallery.root.visible = !!st.gallery && near(st.gallery.box);
+    if (gallery.root.visible) gallery.update({ ...st.gallery!, dt, reduced, W, H, k: worldH / H, tiltX: c.tiltX, tiltY: c.tiltY });
+    if (project) project.root.visible = !!shown;
+    if (project && shown) {
+      project.update({ dt, reduced, el: shown, W, H, k: worldH / H, mobile, tiltX: c.tiltX, tiltY: c.tiltY, core: g.position, coreRadius: radius * unit });
+      const ready = project.ready > 0.5;
+      if (ready && !c.ready && !reduced) c.pulseAt = t; // one ring of light when the project reaches its end state
       c.ready = ready;
     }
 
     // ── "How I ship": each stage sets the core's size, light and surroundings ──
-    const near = 1 - Math.exp(-dt * 4);
+    const pace = 1 - Math.exp(-dt * 4);
     const to = (list: number[], hero: number) => hero + (list[st.shipStage] - hero) * open;
-    const settle = (now: number, goal: number) => (reduced || open === 0 ? goal : now + (goal - now) * near);
+    const settle = (now: number, goal: number) => (reduced || open === 0 ? goal : now + (goal - now) * pace);
     c.size = settle(c.size, to(SHIP.coreSize, 1));
     c.glow = settle(c.glow, to(SHIP.coreGlow, 1));
     c.tilt = settle(c.tilt, to(SHIP.tilt, 0));
@@ -380,7 +430,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     u.uUnit.value = unit;
 
     // ── Core: spins slowly, drag adds spin ──
-    const lit = c.glow * (board ? PMO.glow[0] + PMO.glow[1] * pmo.progress + PMO.glow[2] * pmo.ready : 1) * (reduced ? 1 : TIMING.startGlow + (1 - TIMING.startGlow) * ease) * pal.glow + (phase >= 0 ? Math.sin(Math.min(1, phase * 3) * Math.PI) * 0.45 : 0);
+    const lit = c.glow * (project && shown ? PMO.glow[0] + PMO.glow[1] * project.progress + PMO.glow[2] * project.ready : 1) * (reduced ? 1 : TIMING.startGlow + (1 - TIMING.startGlow) * ease) * pal.glow + (phase >= 0 ? Math.sin(Math.min(1, phase * 3) * Math.PI) * 0.45 : 0);
     u.uI.value = lit;
     u.uHalo.value = lit * pal.halo;
     const still = reduced || (open > 0.5 && st.shipPaused);
@@ -402,7 +452,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
       stages.uniforms.uCore.value.setFromMatrixPosition(core.matrixWorld);
       if (stages.beams.visible) stages.beams.visible = wt[3] + wt[4] > 0.01;
     }
-    if (board) green = pmo.ready * 0.85;
+    if (project && shown) green = project.ready * 0.85;
     tmp.b.set(pal.green);
     u.uB.value.set(pal.coreB).lerp(tmp.b, green);
     u.uA.value.set(pal.coreA).lerp(tmp.b, green * 0.45);
@@ -418,11 +468,11 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
         const alpha = mobile && !reduced ? 1 - smooth(0.36, 0.56, edge) : 1;
         return { x: ((r.left + r.width / 2) / W - 0.5) * worldH * (W / H), y: -(y / H - 0.5) * worldH, unit: (px * worldH) / H, alpha, seen: y > H * 0.04 && y < H * 0.88 };
       });
-      const shown = st.impact.cells.some((el) => {
+      const inView = st.impact.cells.some((el) => {
         const r = el.getBoundingClientRect();
         return r.bottom > -40 && r.top < H + 40;
       });
-      if (shown) {
+      if (inView) {
         impact.root.visible = true;
         const corePos = tmp.v.setFromMatrixPosition(core.matrixWorld).clone();
         const r = radius * unit * c.size;

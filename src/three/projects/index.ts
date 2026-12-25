@@ -1,0 +1,9 @@
+import type * as THREE from "three";
+import type { DemoScene } from "./kit";
+
+type Create = (shared: Record<string, THREE.IUniform>) => DemoScene;
+
+/** The 3D of each project, downloaded only when that project is opened. */
+export const DEMOS: Record<string, () => Promise<Create>> = {
+  "pmo-tracker": () => import("./pmo").then((m) => m.createPmo),
+};
