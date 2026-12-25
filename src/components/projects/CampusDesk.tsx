@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLite } from "@/lib/device";
 import { glide } from "@/lib/useSlide";
 import { useDrag } from "@/lib/useDrag";
 import { type CampusData, campusLayout, EDGES, HOME, NAMES, NODES, route, travel } from "@/three/projects/campus";
 import { cx } from "../ui";
 import DemoFrame, { Bars, demoButtonMain } from "./DemoFrame";
 import { clock, useDemo, usePreview } from "./useDemo";
+
+/** Where building i stands on the drawn map. On phones the map is a little smaller, so it has room to turn. */
+const spot = (l: { x: number; y: number; s: number }, i: number, angle: number | null) => {
+  const [x, y] = NODES[i], c = Math.cos(angle ?? 0), n = Math.sin(angle ?? 0), s = l.s * (angle === null ? 1 : ROOM);
+  return { x: l.x + (x * c - y * n) * s, y: l.y + (x * n + y * c) * s };
+};
+const ROOM = 0.84;
 
 /** TMU Guide: pick two buildings on an invented campus and follow the way between them. */
 export default function CampusDesk() {
@@ -17,17 +25,21 @@ export default function CampusDesk() {
   const [turn, setTurn] = useState(HOME);
   const [preview, setPreview] = useState(false);
   const [said, setSaid] = useState("");
-  const { mode, live, area, signal, box, label, put, later, stop, calm } = useDemo("tmu-guide", NAMES.length, { from, to, start, done, turn } satisfies CampusData);
+  const { mode, plays, area, signal, box, label, put, later, stop, calm } = useDemo("tmu-guide", NAMES.length, { from, to, start, done, turn } satisfies CampusData);
   const gliding = useRef(() => {}), was = useRef(HOME);
 
-  const flat = mode === "css", m = campusLayout(box.w, box.h, flat), way = from !== null && to !== null ? route(from, to) : null;
+  const lite = useLite();
+  const flat = mode === "css", still = flat && !lite, angle = lite ? turn - HOME : null, m = campusLayout(box.w, box.h, flat), way = from !== null && to !== null ? route(from, to) : null;
 
   useEffect(() => () => gliding.current(), []);
   useEffect(() => {
     if (!flat || !box.w) return;
     const l = campusLayout(box.w, box.h, true);
-    NAMES.forEach((_, i) => put(i, l.x + NODES[i][0] * l.s, l.y + NODES[i][1] * l.s));
-  }, [flat, box, put]);
+    NAMES.forEach((_, i) => {
+      const p = spot(l, i, angle);
+      put(i, p.x, p.y);
+    });
+  }, [flat, box, put, angle]);
 
   const halt = () => {
     stop();
@@ -76,7 +88,7 @@ export default function CampusDesk() {
   });
 
   // Preview: one route across the campus while it turns a little
-  usePreview(live, area, () => setPreview(true), () => {
+  usePreview(plays, area, () => setPreview(true), () => {
     gliding.current = glide(HOME, HOME + 0.75, 6500, setTurn);
     later(700, () => begin(0));
     later(1500, () => {
@@ -95,7 +107,10 @@ export default function CampusDesk() {
     setSaid("Route cleared. Choose a start.");
   }
 
-  const at = (i: number) => `${m.x + NODES[i][0] * m.s},${m.y + NODES[i][1] * m.s}`;
+  const at = (i: number) => {
+    const p = spot(m, i, angle);
+    return `${p.x},${p.y}`;
+  };
 
   return (
     <DemoFrame
@@ -121,14 +136,18 @@ export default function CampusDesk() {
     >
       {flat && box.w > 0 && (
         <svg aria-hidden className="absolute inset-0 h-full w-full">
-          <rect x={m.x - m.s} y={m.y - m.s} width={m.s * 2} height={m.s * 2} rx="16" className="fill-surface/50 stroke-border" />
+          {lite ? (
+            <circle cx={m.x} cy={m.y} r={Math.min(box.w, box.h) / 2 - 2} className="fill-surface/50 stroke-border" />
+          ) : (
+            <rect x={m.x - m.s} y={m.y - m.s} width={m.s * 2} height={m.s * 2} rx="16" className="fill-surface/50 stroke-border" />
+          )}
           {EDGES.map(([a, b], k) => {
             const lit = way?.edges.includes(k);
             return <polyline key={k} points={`${at(a)} ${at(b)}`} className={cx("transition-colors duration-300", lit ? (done ? "stroke-success" : "stroke-accent") : "stroke-border-strong")} strokeWidth={lit ? 6 : 3} strokeLinecap="round" />;
           })}
         </svg>
       )}
-      {!flat && <div {...bind(-1)} className="absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing" />}
+      {!still && <div {...bind(-1)} className="absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing" />}
       {NAMES.map((x, i) => {
         const end = i === from ? "start" : i === to ? "destination" : null;
         return (
@@ -136,16 +155,16 @@ export default function CampusDesk() {
             key={x}
             ref={label(i)}
             type="button"
-            {...(flat ? {} : bind(i))}
+            {...(still ? {} : bind(i))}
             aria-pressed={end !== null}
             aria-label={end ? `${x}, ${end}` : x}
             aria-describedby="campus-help"
             onClick={() => {
-              if (flat || !dragged.current) pick(i);
+              if (still || !dragged.current) pick(i);
             }}
             onKeyDown={(e) => {
               const by = { ArrowLeft: -0.35, ArrowRight: 0.35 }[e.key];
-              if (!by || flat || e.altKey || e.metaKey || e.ctrlKey) return;
+              if (!by || still || e.altKey || e.metaKey || e.ctrlKey) return;
               e.preventDefault();
               gliding.current();
               setTurn(turn + by);

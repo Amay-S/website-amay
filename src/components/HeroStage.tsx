@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { WORKSTREAMS } from "@/three/config";
-import { isLite } from "@/lib/device";
+import { isLite, useLite } from "@/lib/device";
 import { focusedRibbon, scene, useScene } from "@/three/store";
+import Loop from "./Loop";
 import { cx } from "./ui";
 
 /**
@@ -18,6 +19,7 @@ export default function HeroStage() {
   const legend = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; lastX: number; moved: boolean } | null>(null);
 
+  const lite = useLite();
   const live = useScene((s) => s.live);
   const failed = useScene((s) => s.failed);
   const hover = useScene((s) => s.hover);
@@ -81,7 +83,11 @@ export default function HeroStage() {
   const up = (e: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
-    if (d && !d.moved) {
+    if (d && !d.moved && lite) {
+      // On phones there is no ribbon under the finger: each tap picks the next workstream
+      const now = scene.get().selected;
+      scene.set({ selected: now === null ? 0 : now + 1 < WORKSTREAMS ? now + 1 : null });
+    } else if (d && !d.moved) {
       // A tap or click picks the ribbon under the pointer (decided by the scene's hit test)
       const h = scene.get().hover;
       scene.set({ selected: h === null || h === scene.get().selected ? null : h });
@@ -109,6 +115,7 @@ export default function HeroStage() {
       <div aria-hidden className="hero-still" data-state={failed ? "only" : live ? "gone" : "shown"}>
         <div>
           <i />
+          {lite && <HeroLoop selected={selected} />}
         </div>
       </div>
 
@@ -125,7 +132,7 @@ export default function HeroStage() {
       </div>
 
       {/* Workstream legend: keyboard and touch access to the same focus */}
-      <div ref={legend} className={cx("absolute inset-x-0 bottom-2 focus-within:!opacity-100 flex flex-wrap justify-center gap-2 lg:bottom-6", failed && "hidden")}>
+      <div ref={legend} onPointerUp={(e) => lite && e.stopPropagation()} className={cx("absolute inset-x-0 bottom-2 focus-within:!opacity-100 flex flex-wrap justify-center gap-2 lg:bottom-6", failed && "hidden")}>
         {Array.from({ length: WORKSTREAMS }, (_, i) => {
           const on = selected === i;
           return (
@@ -149,6 +156,28 @@ export default function HeroStage() {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+const WIDE = "(min-width: 640px)";
+const watchWidth = (cb: () => void) => {
+  const m = matchMedia(WIDE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+
+/** Phones: the scene as a film, and over it a still of the picked workstream. */
+function HeroLoop({ selected }: { selected: number | null }) {
+  const wide = useSyncExternalStore(watchWidth, () => matchMedia(WIDE).matches, () => false) ? "-wide" : "";
+  const [used, setUsed] = useState<number[]>([]);
+  if (selected !== null && !used.includes(selected)) setUsed([...used, selected]); // fetched when first picked
+  return (
+    <div className="hero-loop">
+      <Loop name={`hero${wide}`} eager />
+      {used.map((i) => (
+        <Loop key={i} name={`hero-${i + 1}${wide}`} still active={selected === i} eager />
+      ))}
     </div>
   );
 }

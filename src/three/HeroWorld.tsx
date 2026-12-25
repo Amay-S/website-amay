@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { createClearance } from "./clearance";
-import { CAMERA, CORE_RADIUS, IMPACT, MIN_FPS_SHARE, OVERSCAN, PALETTE, PMO, SHIP, TIMING, type Quality, type ThemeName } from "./config";
+import { CAMERA, CORE_RADIUS, FILM, IMPACT, MIN_FPS_SHARE, OVERSCAN, PALETTE, PMO, SHIP, TIMING, type Quality, type ThemeName } from "./config";
 import { createImpact, type Cell } from "./impact";
 import { createGallery } from "./gallery";
 import { DEMOS } from "./projects";
@@ -306,7 +306,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     const worldH = 2 * CAMERA.z * Math.tan((CAMERA.fov * Math.PI) / 360);
 
     // ── Adaptive quality: step down after 3 s of sustained slowness ──
-    if ((canStep || c.before > 0) && c.before >= 0 && !reduced && t > 2.5 && delta < 0.25) {
+    if (!FILM && (canStep || c.before > 0) && c.before >= 0 && !reduced && t > 2.5 && delta < 0.25) {
       if (c.hold > 0) c.hold -= delta;
       else {
         c.frames++;
@@ -421,6 +421,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     const wide = 5 + 19 * Math.max(flight, Math.sin(travel * Math.PI), Math.sin(onward * Math.PI));
     const room = smooth(0, wide, clearance.around(cx, cy, ((radius * unit * H) / worldH) * Math.max(1, c.size) * 1.03, wide, flight > 0.03));
     c.vis = reduced || room < c.vis || t < 0.5 ? room : c.vis + (room - c.vis) * (1 - Math.exp(-dt * 6));
+    if (FILM) c.vis = 1;
     const vis = c.vis;
     u.uVis.value = vis;
     w.shadow.visible = vis > 0.01;
@@ -453,6 +454,13 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
         }
       }
     }
+    if (FILM) {
+      // One release in every loop, and waves that end where they began
+      phase = ((t % FILM) - 1) / TIMING.pulseSeconds;
+      if (phase < 0 || phase > 1 || travel > 0) phase = -1;
+      u.uFlow.value = 1.5;
+      c.flow = ((t % FILM) / FILM) * ((4 * Math.PI) / 3);
+    }
     u.uTime.value = reduced ? TIMING.startAt : c.flow;
     u.uPulse.value = u.uPhase.value = phase;
     u.uPixelRatio.value = dpr;
@@ -468,6 +476,10 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
     core.rotation.y += (still ? 0 : TIMING.idleSpin * dt * ease) + st.spinVelocity;
     if (!still) c.sway += dt * ease;
     core.rotation.x = 0.35 + Math.sin(c.sway * 0.3) * 0.06;
+    if (FILM) {
+      const turn = (t / FILM) * Math.PI * 2;
+      core.rotation.set(0.35 + Math.cos(turn) * 0.02, 0.5 + Math.sin(turn) * ((TIMING.idleSpin * 1.6 * FILM) / (Math.PI * 2)), 0);
+    }
     if (Math.abs(st.spinVelocity) > 1e-5) scene.mutate((s) => (s.spinVelocity *= 0.93));
     core.scale.setScalar(radius * c.size);
     u.uRadius.value = radius * 2.6;
@@ -510,7 +522,7 @@ export default function HeroWorld({ theme, quality, sparse, canStep, reduced, on
         impact.update({
           dt, reduced: reduced || OVERSCAN > 1, cells, tiltX: c.tiltX, tiltY: c.tiltY, core: corePos, coreRadius: r * 1.02,
           // Lines are left out of the stills, where each object stands alone
-          connect: cells.map((k) => OVERSCAN > 1 ? 0 : (mobile ? smooth(0.9, 1, onward) * (1 - smooth(1.9, 2.5, Math.abs(corePos.y - k.y) / k.unit)) * vis : smooth(0.8, 1, onward) * vis)),
+          connect: cells.map((k) => OVERSCAN > 1 || FILM ? 0 : (mobile ? smooth(0.9, 1, onward) * (1 - smooth(1.9, 2.5, Math.abs(corePos.y - k.y) / k.unit)) * vis : smooth(0.8, 1, onward) * vis)),
         });
       }
     }

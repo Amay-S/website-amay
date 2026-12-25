@@ -23,7 +23,7 @@ export default function SprintBoard() {
   const [drag, setDrag] = useState<BoardData["drag"]>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [said, setSaid] = useState("");
-  const { mode, live, area, signal, now, box, label, put, later, stop: clear, calm } = useDemo("pmo-tracker", TASKS.length + COLUMNS.length, { state: board, loose, drag, hover } satisfies BoardData);
+  const { mode, live, plays, area, signal, now, box, label, put, later, stop: clear, calm } = useDemo("pmo-tracker", TASKS.length + COLUMNS.length, { state: board, loose, drag, hover } satisfies BoardData);
 
   // A card counts once it has been sorted into its column
   const done = board.cols.filter((c, i) => c === DONE && !loose[i]).length, ready = done === TASKS.length;
@@ -51,7 +51,7 @@ export default function SprintBoard() {
   };
 
   // The opening: scattered, sorted, finished, ready
-  usePreview(live, area, () => setLoose(ALL), () => {
+  usePreview(plays, area, () => setLoose(ALL), () => {
     const sorted = sort(900);
     FINISH.forEach((card, i) => later(sorted + 1100 + i * 270, () => setBoard((b) => moved(b, card, b.cols[card] + 1))));
   });

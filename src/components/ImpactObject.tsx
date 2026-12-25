@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLite } from "@/lib/device";
 import { scene, useScene } from "@/three/store";
+import Loop from "./Loop";
 
 /** What each object shows, for anyone who cannot see it. */
 const PICTURE = [
@@ -14,6 +16,7 @@ const PICTURE = [
 /** The place on the page where one 3D object is drawn. The first one also tells the canvas about the whole section. */
 export default function ImpactObject({ index, className }: { index: number; className: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const lite = useLite();
   const failed = useScene((s) => s.failed);
 
   useEffect(() => {
@@ -26,6 +29,11 @@ export default function ImpactObject({ index, className }: { index: number; clas
   return (
     <div ref={ref} data-impact="object" className={className}>
       <div role="img" aria-label={PICTURE[index]} className="h-full w-full">
+        {lite && (
+          <div className="behind h-full w-full">
+            <Loop name={`impact-${index + 1}`} />
+          </div>
+        )}
         {failed && (
           <div
             className="scene-still h-full w-full"

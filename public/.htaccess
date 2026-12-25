@@ -15,8 +15,8 @@ ErrorDocument 404 /404.html
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 
-  # Images: cache for a day
-  <FilesMatch "\.(png|webp|svg|ico)$">
+  # Images and short films: cache for a day
+  <FilesMatch "\.(png|webp|svg|ico|mp4)$">
     Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
 </IfModule>

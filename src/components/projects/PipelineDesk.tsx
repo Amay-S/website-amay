@@ -20,7 +20,7 @@ export default function PipelineDesk() {
   const [ran, setRan] = useState<number[]>([]);
   const [preview, setPreview] = useState(false);
   const [said, setSaid] = useState("");
-  const { mode, live, area, signal, box, label, put, later, stop, calm } = useDemo("etl-pipeline", MAX, { workers, start, done } satisfies EtlData);
+  const { mode, plays, area, signal, box, label, put, later, stop, calm } = useDemo("etl-pipeline", MAX, { workers, start, done } satisfies EtlData);
 
   const m = etlLayout(box.w, box.h), running = start !== null && !done, flat = mode === "css";
 
@@ -64,7 +64,7 @@ export default function PipelineDesk() {
   }
 
   // Preview: one run with every worker
-  usePreview(live, area, () => {
+  usePreview(plays, area, () => {
     setPreview(true);
     setWorkers(MAX);
   }, () => later(900, () => run(MAX, true)));

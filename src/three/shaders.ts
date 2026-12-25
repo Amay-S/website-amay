@@ -1,3 +1,5 @@
+import { FILM } from "./config";
+
 /** GLSL for the hero. Colours are linear; `colorspace_fragment` converts on output. */
 
 /** The studio everything glass reflects: overhead strip, blue and cyan side panels, a small key light. */
@@ -40,7 +42,7 @@ vec3 gNormal;
 
 vec3 sheet() {
   float open = smoothstep(0.06, 0.55, 1.0 - aT);
-  float phi = aRibbon.y + aRibbon.z * aT * 6.2832 + sin(uTime * 0.22 + aRibbon.y) * 0.22;
+  float phi = aRibbon.y + aRibbon.z * aT * 6.2832 + sin(${FILM ? "0.484" : "uTime * 0.22"} + aRibbon.y) * 0.22;
   vec3 across = cos(phi) * aN + sin(phi) * aB;
   gNormal = cos(phi) * aB - sin(phi) * aN;
   gWave = sin(aT * 15.0 - uTime * uFlow + aV * 1.1 + aRibbon.y);

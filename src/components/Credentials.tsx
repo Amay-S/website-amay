@@ -4,6 +4,8 @@ import { ArrowUpRight, GraduationCap, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { plural, site } from "@/lib/site";
 import type { HonoursData } from "@/three/projects/honours";
+import { useLite } from "@/lib/device";
+import { Gem, Scene } from "./draw";
 import { useDemo } from "./projects/useDemo";
 import { ExternalLink, Section, Signal, cx } from "./ui";
 
@@ -24,6 +26,8 @@ const data = { open: medals.map((m) => !!m.open), logos: medals.map((m) => m.log
 export default function Credentials() {
   const [flipped, setFlipped] = useState<number | null>(null);
   const { mode, area, signal, label } = useDemo("credentials", medals.length * 2, { flipped, ...data } satisfies HonoursData, "credentials");
+
+  const lite = useLite();
 
   const medal = (i: number) => {
     const m = medals[i], on = flipped === i;
@@ -46,7 +50,21 @@ export default function Credentials() {
           }}
           className="absolute inset-0 grid place-items-center rounded-full"
         >
-          {mode === "css" && (
+          {lite && (
+            <Scene className="medal" data-turned={on} data-open={m.open}>
+              <span>
+                {m.logo ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- static export; pre-sized WebP
+                  <img src={m.logo} alt="" width={88} height={88} loading="lazy" className={cx("h-[62%] w-[62%] object-contain", m.open && "opacity-75")} />
+                ) : (
+                  <GraduationCap className="h-[45%] w-[45%] text-[#1d4ed8]" strokeWidth={1.5} />
+                )}
+                <i className="sheen" style={{ animationDelay: `${i * 700}ms` }} />
+              </span>
+              <span />
+            </Scene>
+          )}
+          {!lite && mode === "css" && (
             <span className={cx("grid h-full w-full place-items-center rounded-full border-4", m.open ? "border-dashed border-border-strong" : "border-accent", on ? "bg-surface" : "bg-logo-plate")}>
               {!on && (m.logo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- static export; pre-sized WebP
@@ -58,7 +76,7 @@ export default function Credentials() {
           )}
         </button>
         {/* The words on the back */}
-        <div ref={label(medals.length + i)} className={cx("pointer-events-none absolute inset-[13%] flex flex-col items-center justify-center text-center", !on && "invisible")}>
+        <div ref={label(medals.length + i)} className={cx("pointer-events-none absolute inset-[13%] flex flex-col items-center justify-center text-center", lite && "transition-[opacity,visibility] duration-200", lite && (on ? "delay-300" : "opacity-0"), !on && "invisible")}>
           <p className="text-[0.8rem] font-semibold leading-tight text-fg">{m.issuer}</p>
           {m.url && (
             <ExternalLink href={m.url} aria-label={`View credential: ${m.name}`} className="pointer-events-auto inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-[0.78rem] font-medium text-accent hover:underline">
@@ -105,7 +123,7 @@ export default function Credentials() {
 
         {/* The core docks beside the last one, or between the two groups on wide screens */}
         <div className="grid place-items-center lg:col-start-3 lg:row-start-4">
-          <div ref={signal} aria-hidden className={cx("pointer-events-none h-24 w-24 lg:h-[7.5rem] lg:w-[7.5rem]", mode !== "css" && "-mt-20 lg:mt-0")} />
+          <div ref={signal} aria-hidden className={cx("pointer-events-none h-24 w-24 lg:h-[7.5rem] lg:w-[7.5rem]", mode !== "css" && "-mt-20 lg:mt-0")}>{lite && <Scene className="grid h-full place-items-center"><Gem className="hover-gem relative w-[4.5rem]" /></Scene>}</div>
         </div>
 
         <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6 lg:col-span-2 lg:row-start-3 lg:mt-6">

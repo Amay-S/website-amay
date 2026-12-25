@@ -2,35 +2,9 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { pmMetrics } from "@/lib/site";
+import { after, Block, Glow, ring, round } from "./draw";
 import css from "./metrics.module.css";
 import { cx } from "./ui";
-
-const after = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
-/** Rounded, so the server and the browser write the same number. */
-const round = (n: number) => Math.round(n * 100) / 100;
-
-/** A glass block seen from slightly above; x, y is the top left of its front face. */
-function Block({ x, y, w, h, d = 6, tone = css.blue }: { x: number; y: number; w: number; h: number; d?: number; tone?: string }) {
-  const up = round(d * 0.6);
-  return (
-    <g className={tone}>
-      <path className={css.top} d={`M${x} ${y}l${d} ${-up}h${w}l${-d} ${up}z`} />
-      <path className={css.side} d={`M${x + w} ${y}l${d} ${-up}v${h}l${-d} ${up}z`} />
-      <rect className={css.front} x={x} y={y} width={w} height={h} />
-    </g>
-  );
-}
-
-function Glow({ x, y, r }: { x: number; y: number; r: number }) {
-  return <circle cx={x} cy={y} r={r} fill="url(#metric-glow)" />;
-}
-
-/** Points on a ring, clockwise from the top. */
-const ring = (n: number, rx: number, ry = rx, cx0 = 100, cy0 = 42) =>
-  Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2;
-    return { x: round(cx0 + Math.sin(a) * rx), y: round(cy0 - Math.cos(a) * ry), deg: round((i / n) * 360) };
-  });
 
 /** One drawing for each metric, by its label in portfolioData.json. The drawn amounts match the numbers. */
 const ART: Record<string, (value: string) => ReactNode> = {

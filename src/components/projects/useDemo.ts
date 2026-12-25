@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLite } from "@/lib/device";
 import { type Demo, type Place, scene, useScene } from "@/three/store";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -17,6 +18,7 @@ export function useDemo(id: string, labels: number, data: unknown, place: Place 
   const mode = useScene((s) => (s.demoLive[place] === id ? "3d" : s.failed || !s.live || s.demoLive[place] === "failed" ? "css" : "wait"));
   /** There will be no 3D. Heights follow this, not `mode`, so the page never grows while someone is reading it. */
   const plain = useScene((s) => s.failed || s.demoLive[place] === "failed");
+  const lite = useLite();
   const area = useRef<HTMLDivElement>(null);
   const signal = useRef<HTMLDivElement>(null);
   const nodes = useRef<HTMLElement[]>([]);
@@ -68,10 +70,10 @@ export function useDemo(id: string, labels: number, data: unknown, place: Place 
     [],
   );
 
-  return { mode, plain, live: mode === "3d", area, signal, now, box, label, put, hide, later, stop, calm };
+  return { mode, plain, live: mode === "3d", /** The opening may play: with the 3D, and on phones without it. */ plays: mode === "3d" || lite, area, signal, now, box, label, put, hide, later, stop, calm };
 }
 
-/** Plays a short preview once, when the 3D is drawing and the area is in view. Never with reduced motion. */
+/** Plays a short preview once, when the project can move and the area is in view. Never with reduced motion. */
 export function usePreview(live: boolean, area: React.RefObject<HTMLElement | null>, before: () => void, play: () => void) {
   const run = useRef({ before, play });
   useEffect(() => {

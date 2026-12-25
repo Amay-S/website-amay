@@ -18,7 +18,7 @@ export default function ScanDesk() {
   const [held, setHeld] = useState(false);
   const [preview, setPreview] = useState(false);
   const [said, setSaid] = useState("");
-  const { mode, live, area, signal, box, label, put, later, stop } = useDemo("medical-doc-analyzer", 1 + KINDS.length, { at, pick, held } satisfies ScanData);
+  const { mode, plays, area, signal, box, label, put, later, stop } = useDemo("medical-doc-analyzer", 1 + KINDS.length, { at, pick, held } satisfies ScanData);
   const gliding = useRef(() => {});
 
   const has = found(at), n = has.filter(Boolean).length, done = at >= 0.999;
@@ -58,7 +58,7 @@ export default function ScanDesk() {
   });
 
   // Preview: one pass of the scanner, then a look at where one group came from
-  usePreview(live, area, () => setPreview(true), () => {
+  usePreview(plays, area, () => setPreview(true), () => {
     later(700, () => (gliding.current = glide(0, 1, 4200, setAt)));
     later(6100, () => setPick(1));
     later(8200, () => setPick(null));

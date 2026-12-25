@@ -58,8 +58,8 @@ export default function SceneLayer() {
   const failed = useScene((s) => s.failed);
 
   useEffect(() => {
-    // Phones have no live scene (lib/device.ts), so its code is never fetched there
-    if (isLite() || !flags.moving || !webglAvailable()) {
+    if (isLite()) return keepPlace(); // no live scene on phones (lib/device.ts): its code is never fetched
+    if (!flags.moving || !webglAvailable()) {
       scene.set({ failed: true });
       return keepPlace();
     }

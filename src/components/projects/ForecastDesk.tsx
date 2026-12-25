@@ -15,7 +15,7 @@ export default function ForecastDesk() {
   const [held, setHeld] = useState(false);
   const [preview, setPreview] = useState(false);
   const [said, setSaid] = useState("");
-  const { mode, live, area, signal, now, box, label, put, later, stop } = useDemo("obesity-projection", 3, { at, factor, held } satisfies ForecastData);
+  const { mode, live, plays, area, signal, now, box, label, put, later, stop } = useDemo("obesity-projection", 3, { at, factor, held } satisfies ForecastData);
   const gliding = useRef(() => {});
 
   const flat = mode === "css", m = forecastLayout(box.w, box.h, flat), year = yearOf(at), done = at >= 0.999;
@@ -56,7 +56,7 @@ export default function ForecastDesk() {
   });
 
   // Preview: ten years pass, then the other factor for comparison
-  usePreview(live, area, () => setPreview(true), () => {
+  usePreview(plays, area, () => setPreview(true), () => {
     later(700, () => (gliding.current = glide(0, 1, 4000, setAt)));
     later(6000, () => setFactor(1));
   });

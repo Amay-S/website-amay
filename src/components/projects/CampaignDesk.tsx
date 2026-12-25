@@ -21,7 +21,7 @@ export default function CampaignDesk() {
   const [phase, setPhase] = useState<"sort" | "sending" | "held" | "done">("sort");
   const [preview, setPreview] = useState(false);
   const [said, setSaid] = useState("");
-  const { mode, live, area, signal, now, box, label, put, hide, later, stop, calm } = useDemo("campaign-studio", MAILS + 4, { at, fixed, loose, drag, hover } satisfies MailData);
+  const { mode, live, plays, area, signal, now, box, label, put, hide, later, stop, calm } = useDemo("campaign-studio", MAILS + 4, { at, fixed, loose, drag, hover } satisfies MailData);
 
   const sorted = at.filter((p) => p !== "tray").length, sent = at.filter((p) => p === "sent").length, removed = at.includes("gone");
   const m = mailLayout(box.w, box.h, box.below);
@@ -87,7 +87,7 @@ export default function CampaignDesk() {
   const takeOver = () => (preview ? (reset(true), true) : false);
 
   // Preview: scattered, sorted, sent, stopped, fixed, delivered
-  usePreview(live, area, () => (setPreview(true), setLoose(NONE.map(() => true))), () => {
+  usePreview(plays, area, () => (setPreview(true), setLoose(NONE.map(() => true))), () => {
     TO.forEach((_, i) =>
       later(700 + i * 150, () => {
         setLoose((l) => l.map((x, j) => x && j !== i));

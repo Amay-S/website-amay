@@ -16,7 +16,7 @@ export default function AnswerDesk() {
   const [doc, setDoc] = useState<number | null>(null);
   const [finding, setFinding] = useState(false);
   const [said, setSaid] = useState("");
-  const { mode, live, area, signal, box, label, put, hide, later, stop, calm } = useDemo("compliance-chatbot", DOCS.length + PIECES, { q, level, doc } satisfies AnswerData);
+  const { mode, live, plays, area, signal, box, label, put, hide, later, stop, calm } = useDemo("compliance-chatbot", DOCS.length + PIECES, { q, level, doc } satisfies AnswerData);
 
   const mine = used(q, level), barred = locked(q, level), ready = q !== null && !finding;
   const m = answerLayout(box.w, box.h);
@@ -45,7 +45,7 @@ export default function AnswerDesk() {
   }
 
   // Preview: a question with basic access, then with full access
-  usePreview(live, area, () => {}, () => {
+  usePreview(plays, area, () => {}, () => {
     later(700, () => ask(0, 1, 1700, true));
     later(4300, () => ask(0, 3, 1100, true));
   });

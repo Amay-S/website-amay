@@ -19,6 +19,7 @@ export type Quality = {
 
 export function qualityFor(width: number, deviceRatio: number): Quality {
   const levels = (list: number[]) => [...new Set(list.map((r) => Math.min(r, Math.max(1, deviceRatio))))];
+  if (FILM) return { rows: 25, cols: 400, dpr: [deviceRatio] };
   if (width < 640) return { rows: 19, cols: 300, dpr: levels([1.5]) };
   if (width < 1024) return { rows: 25, cols: 400, dpr: levels([2, 1.75, 1.5]) };
   return { rows: 31, cols: 500, dpr: levels([2, 1.75, 1.5]) };
@@ -155,3 +156,9 @@ export const PALETTE: Record<
  */
 export const OVERSCAN =
   process.env.NODE_ENV === "development" && typeof location !== "undefined" && new URLSearchParams(location.search).has("still") ? 2 : 1;
+
+/**
+ * Development only: `?film=4.2` makes the scenes repeat after that many seconds, at full
+ * quality, so scripts/loops.mjs can film the loops shown on phones. Always 0 in production.
+ */
+export const FILM = process.env.NODE_ENV === "development" && typeof location !== "undefined" ? Number(new URLSearchParams(location.search).get("film")) || 0 : 0;

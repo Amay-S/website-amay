@@ -5,6 +5,9 @@ import { useRef, useState } from "react";
 import { site } from "@/lib/site";
 import type { CareerData } from "@/three/projects/career";
 import { demoButtonPlain } from "./projects/DemoFrame";
+import { useLite } from "@/lib/device";
+import { Cube } from "./phone/Art";
+import { RoleRing, Track } from "./phone/Track";
 import { useDemo } from "./projects/useDemo";
 import { Section, Signal, cx } from "./ui";
 
@@ -33,6 +36,7 @@ export default function Experience() {
     "experience",
   );
 
+  const lite = useLite();
   const lock = (r: number, next: number[]) => setLocked((now) => now.map((x, i) => (i === r ? next : x)));
 
   function choose(i: number) {
@@ -68,12 +72,15 @@ export default function Experience() {
       <div ref={area} data-section="area" className="relative">
         {/* The track. The core docks above the chosen station */}
         <div className={cx("relative", plain ? "h-6" : "h-[13.5rem] short:h-[11rem] lg:h-[18rem]")}>
+          {lite && <Track role={role} />}
           <div
             ref={signal}
             aria-hidden
             className="pointer-events-none absolute top-[42%] h-[5rem] w-[5rem] -translate-x-1/2 -translate-y-1/2 transition-[left] duration-700 ease-in-out short:h-[4.2rem] short:w-[4.2rem] lg:h-[7.2rem] lg:w-[7.2rem]"
             style={{ left: `${role ? 75 : 25}%` }}
-          />
+          >
+            {lite && <RoleRing key={role} locked={ordered[role].map((_, i) => mine.includes(i))} />}
+          </div>
         </div>
         <div role="tablist" aria-label="Roles" onKeyDown={onKeyDown} className="relative grid grid-cols-2 border-b border-border">
           {roles.map((r, i) => {
@@ -166,7 +173,7 @@ export default function Experience() {
                           >
                             {/* The module stands here. Without 3D, a plain check box */}
                             <span ref={open ? label(2 + i) : undefined} aria-hidden className="grid h-11 place-items-center">
-                              {mode === "css" && (
+                              {lite ? <Cube on={on} className="h-7 w-9" /> : mode === "css" && (
                                 <span className={cx("grid h-7 w-7 place-items-center rounded-md border", on ? "border-accent bg-accent text-bg" : "border-border-strong bg-surface-2 text-fg-subtle")}>
                                   {on ? <Check className="h-4 w-4" /> : <Plus className="h-3.5 w-3.5" />}
                                 </span>

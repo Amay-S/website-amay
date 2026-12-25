@@ -7,6 +7,9 @@ import { useAutoAdvance } from "@/lib/useAutoAdvance";
 import { DOMAINS, type SkyData, skyLayout } from "@/three/projects/sky";
 import { useScene } from "@/three/store";
 import { demoButtonPlain } from "./projects/DemoFrame";
+import { useLite } from "@/lib/device";
+import { Cube } from "./phone/Art";
+import { Cluster, Lines, Star } from "./phone/Sky";
 import { useDemo } from "./projects/useDemo";
 import { Signal, cx } from "./ui";
 
@@ -44,6 +47,7 @@ export default function Toolkit() {
     { domain: skills.map((s) => s.domain), uses, open, pick, match: projects.map((_, i) => pick !== null && usedBy[pick][i]), list } satisfies SkyData,
     "skills",
   );
+  const lite = useLite();
   const m = skyLayout(box.w || 1000, 520);
 
   // Until the 3D is there, the names of the domains stand in their places
@@ -144,6 +148,7 @@ export default function Toolkit() {
           )}
         />
         <div ref={stage} hidden={list} className={cx("relative select-none overflow-x-clip", "h-[32rem] short:h-[21rem] lg:h-[35rem]")}>
+          {lite && box.w > 0 && <Lines w={box.w} h={innerHeight <= 500 && innerWidth > innerHeight ? 336 : 512} open={open} count={open === null ? 0 : skillGroups[open].items.length} pick={pick === null ? null : skills.filter((s) => s.domain === open).indexOf(skills[pick])} />}
           {skillGroups.map((g, i) => (
             <button
               key={g.id}
@@ -154,6 +159,7 @@ export default function Toolkit() {
               style={{ width: m.buttonW, visibility: "hidden" }}
               className="absolute left-0 top-0 flex h-[7.4rem] items-end justify-center rounded-2xl text-center text-sm font-semibold leading-tight text-fg-muted transition-colors hover:text-fg short:h-[5.4rem] lg:h-[10rem]"
             >
+              {lite && <Cluster count={g.items.length} index={i} />}
               <span className="translate-y-full">{g.label}</span>
             </button>
           ))}
@@ -168,6 +174,7 @@ export default function Toolkit() {
               style={{ width: m.buttonW, visibility: "hidden" }}
               className={cx("absolute left-0 top-0 flex h-14 items-end justify-center rounded-xl px-1 text-center text-[0.8rem] font-medium leading-tight transition-colors", pick === i ? "text-fg" : "text-fg-muted hover:text-fg")}
             >
+              {lite && <Star on={pick === i} linked={uses[i] > 0} />}
               <span>
                 {s.name}
                 {uses[i] > 0 && <span className="sr-only">, in {plural(uses[i], "project")}</span>}
@@ -238,7 +245,7 @@ export default function Toolkit() {
                   className={cx("flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[0.82rem] lg:gap-1.5 lg:px-1.5 font-medium transition-[color,opacity] duration-300", on ? "text-fg" : "text-fg-muted hover:text-fg", pick !== null && uses[pick] > 0 && !on && "opacity-70")}
                 >
                   <span ref={label(DOMAINS + skills.length + i)} aria-hidden className="grid h-6 w-6 place-items-center">
-                    {(mode === "css" || list) && <span className={cx("h-2.5 w-2.5 rounded-[3px] border", on ? "border-accent bg-accent" : "border-border-strong bg-surface-2")} />}
+                    {lite ? <Cube on={on} className="h-4 w-5" /> : (mode === "css" || list) && <span className={cx("h-2.5 w-2.5 rounded-[3px] border", on ? "border-accent bg-accent" : "border-border-strong bg-surface-2")} />}
                   </span>
                   {p.shortTitle}
                   {on && <span className="sr-only">, lists this skill</span>}

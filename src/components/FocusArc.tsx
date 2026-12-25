@@ -5,6 +5,8 @@ import { Fragment, useEffect } from "react";
 import { hero } from "@/lib/site";
 import { useAutoAdvance } from "@/lib/useAutoAdvance";
 import { panelsLayout } from "@/three/projects/panels";
+import { useLite } from "@/lib/device";
+import { FocusArt } from "./phone/Art";
 import { useDemo } from "./projects/useDemo";
 import { cx } from "./ui";
 
@@ -27,7 +29,7 @@ const STEP_MS = 2500;
 export default function FocusArc() {
   const { index: pick, setIndex: setPick, paused, reduced, userPaused, toggleUserPaused, containerProps } = useAutoAdvance(hero.focusAreas.length);
   const { mode, plain, area, signal, box, label, put } = useDemo("about", hero.focusAreas.length, { pick }, "about");
-  const m = panelsLayout(box.w, box.h, mode === "css"), flat = mode === "css";
+  const m = panelsLayout(box.w, box.h, mode === "css"), flat = mode === "css", lite = useLite();
 
   useEffect(() => {
     if (!flat || !box.w) return;
@@ -80,7 +82,7 @@ export default function FocusArc() {
                 pick === i ? "z-10 text-fg" : "text-fg-muted hover:text-fg",
               )}
             >
-              {flat && <Icon aria-hidden className={cx("my-auto h-8 w-8 shrink-0", pick === i ? "text-accent" : "text-fg-subtle")} strokeWidth={1.4} />}
+              {flat && lite ? <FocusArt index={i} on={pick === i} /> : flat && <Icon aria-hidden className={cx("my-auto h-8 w-8 shrink-0", pick === i ? "text-accent" : "text-fg-subtle")} strokeWidth={1.4} />}
               <span>
                 {/* The longest one may break after its slashes */}
                 {x.startsWith("Agile") ? x.split("/").map((part, k) => <Fragment key={part}>{k > 0 && <>/<wbr /></>}{part}</Fragment>) : x}
